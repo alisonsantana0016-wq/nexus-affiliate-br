@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NEXUS Commerce: never commit local state or credentials
+node_modules/
+work/
+*.pem
+*.key
+*backup*.json
+.env
+.env.*

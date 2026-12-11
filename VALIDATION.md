@@ -1,0 +1,20 @@
+# Verificação da versão 0.1
+
+Verificada em 11/12/2026.
+
+## Resultado
+- Seis testes automatizados aprovados: cálculos, limites de preços e comissões, links seguros, conferência do link, transparência do conteúdo e integridade dos backups.
+- JavaScript validado com `node --check`; alterações verificadas com `git diff --check`.
+- Navegador: cadastro, edição, busca sem resultados, geração de texto, cópia para área de transferência e persistência após recarregar verificados.
+- Backup exportado, produto de teste excluído e backup restaurado com preço e pontuação preservados.
+- Layout inspecionado em desktop e largura de 390 px, sem rolagem horizontal. Nenhum erro registrado no console da prévia.
+- Testes usam produtos explicitamente fictícios e `example.com`; não houve conexão ou publicação em programa de afiliados.
+- Revisão de arquivos e busca por padrões comuns de tokens/chaves privadas não localizaram credenciais. Essa busca não constitui garantia universal de detecção de segredos.
+
+## Publicação e integrações
+- Leitura do repositório remoto confirmada e código inicial clonado.
+- A publicação exige autenticação Git e ativação do GitHub Pages em `main:/docs`.
+- APIs de afiliados continuam não confirmadas e desconectadas. A documentação oficial do Mercado Livre não ficou acessível na tentativa desta sessão; nenhum acesso à API foi presumido.
+
+## Limites
+Persistência local, sem conta, sincronização, coleta de métricas ou tarefas em segundo plano. Texto por modelos fixos, sem geração de imagens, vídeo, voz ou uso de IA externa. Valores dependem da entrada manual e precisam ser conferidos na loja antes de divulgar.
