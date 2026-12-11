@@ -34,6 +34,8 @@ A demonstração não oferece checkout ou processamento de pagamentos. Não exig
 - Importar substitui o catálogo após validação e confirmação. Importe apenas backups de confiança e confira os links antes de divulgar.
 
 ## Integrações
+O endereço `oauth-return.html` é um retorno reservado e explicitamente inativo para o cadastro no DevCenter. Não inicia OAuth, não valida state, não troca códigos por tokens e não conecta contas. Remove consulta e fragmento da barra de endereço e bloqueia conexões por CSP. Não use para autenticação real antes de implementar e validar o fluxo completo em infraestrutura adequada. Como em qualquer página hospedada, a requisição inicial pode aparecer nos registros técnicos do provedor.
+
 Mercado Livre e demais provedores: **não conectados**. A API de afiliados, geração de links, comissões e conversões não foram confirmadas para esta aplicação. Aprovação de uma aplicação convencional não é autorização para essas funções.
 
 Antes de implementar um conector, confirmar documentação oficial, operações, permissões e autorização do titular. Registrar uma chamada real com resultado sanitizado. OAuth e segredos exigem componente servidor seguro; nunca armazená-los no GitHub Pages. Não usar scraping autenticado ou endpoints privados.
