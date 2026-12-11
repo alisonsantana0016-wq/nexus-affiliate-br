@@ -13,7 +13,9 @@ Verificada em 11/12/2026.
 
 ## Publicação e integrações
 - Leitura do repositório remoto confirmada e código inicial clonado.
-- A publicação exige autenticação Git e ativação do GitHub Pages em `main:/docs`.
+- Autenticação Git concluída pelo titular; código enviado para `main`. GitHub Pages ativado em `main:/docs`, com HTTPS.
+- Testes no GitHub Actions e publicação do Pages concluídos com sucesso. Endereço público aberto no navegador; catálogo vazio, botão de cadastro funcional e nenhum erro de console no teste inicial.
+- Demonstração: https://alisonsantana0016-wq.github.io/nexus-affiliate-br/
 - APIs de afiliados continuam não confirmadas e desconectadas. A documentação oficial do Mercado Livre não ficou acessível na tentativa desta sessão; nenhum acesso à API foi presumido.
 
 ## Limites

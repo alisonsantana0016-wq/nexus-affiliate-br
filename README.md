@@ -21,7 +21,7 @@ Acesse http://127.0.0.1:4173. O site usa apenas arquivos estáticos da pasta `do
 ## GitHub Pages
 No repositório `alisonsantana0016-wq/nexus-affiliate-br`, abra **Settings → Pages → Build and deployment → Deploy from a branch**, selecione **main** e **/docs** e salve. Aguarde o deploy concluir.
 
-Endereço esperado após ativação (não é comprovação de publicação): https://alisonsantana0016-wq.github.io/nexus-affiliate-br/
+Demonstração publicada e verificada em 11/12/2026: https://alisonsantana0016-wq.github.io/nexus-affiliate-br/
 
 A demonstração não oferece checkout ou processamento de pagamentos. Não exige domínio comprado, banco hospedado ou API paga. Os cadastros dos visitantes não são publicados no repositório.
 
