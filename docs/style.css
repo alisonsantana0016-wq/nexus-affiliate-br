@@ -566,3 +566,26 @@ small {
     padding: 18px;
   }
 }
+#preview {
+  display: block;
+  max-width: 100%;
+  height: 30vh;
+  margin: 0 auto 1rem;
+  border-radius: 12px;
+  background: #102d27;
+}
+#social {
+  color: #19302b;
+  overflow-wrap: anywhere;
+}
+#kits .integration {
+  border-top: 1px solid #dae7db;
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+  flex-wrap: wrap;
+}
+#open-network {
+  background: #235b3f;
+  color: white;
+  text-decoration: none;
+}

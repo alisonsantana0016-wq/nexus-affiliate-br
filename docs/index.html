@@ -9,7 +9,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>NEXUS Commerce • Ofertas</title>
     <link rel="stylesheet" href="style.css" />
@@ -71,7 +71,45 @@
             <button id="pause"></button
             ><button id="refresh">Atualizar status</button>
           </div>
+          <h3>Instagram e TikTok</h3>
+          <p>
+            Publicação assistida. Abra um kit para revisar a legenda e baixar o
+            vídeo. A publicação é concluída na rede escolhida.
+          </p>
           <div id="kits"></div>
+          <dialog id="social">
+            <div class="section-head">
+              <h2 id="network"></h2>
+              <button id="back-social">Fechar</button>
+            </div>
+            <h3 id="post-name"></h3>
+            <p id="post-account"></p>
+            <video
+              id="preview"
+              controls
+              playsinline
+              preload="metadata"
+              aria-label="Prévia da oferta"
+            ></video>
+            <label
+              >Legenda para revisar<textarea id="caption" rows="7"></textarea>
+            </label>
+            <p>
+              Confira a conta e o preço. Ative a identificação de conteúdo
+              comercial na rede. A publicação só acontece ao confirmar por lá.
+            </p>
+            <div class="actions">
+              <button id="copy-caption">Copiar legenda</button
+              ><button id="get-video">Baixar MP4</button
+              ><a
+                class="button"
+                id="open-network"
+                target="_blank"
+                rel="noopener noreferrer"
+              ></a>
+            </div>
+            <p id="social-feedback" role="status"></p>
+          </dialog>
         </div>
       </section>
       <section class="stats" aria-label="Resumo">

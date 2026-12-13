@@ -67,3 +67,8 @@ Referências para validação futura:
 3. Gere cada formato, revise e copie; confira aviso de afiliação.
 4. Exporte, exclua e reimporte o backup; confirme recuperação.
 5. Verifique formulário e navegação em tela pequena e com teclado.
+
+## Redes sociais
+No painel privado, use Instagram ou TikTok em um kit pronto para revisar o MP4, copiar a legenda e abrir a rede. O envio assistido não publica sozinho nem altera a situação da oferta. O TikTok Studio exige a confirmação do criador. A API Direct Post exclui ferramentas internas destinadas apenas às contas da própria equipe (https://developers.tiktok.com/docs/en/content-sharing-guidelines).
+
+O adaptador local instagram.mjs usa Instagram Login. Requer app da Meta, instagram_business_basic, instagram_business_content_publish, token autorizado no ambiente do processo (NEXUS_IG_TOKEN) e versão da API (NEXUS_IG_VERSION). Não coloque tokens em código, argumentos ou arquivos públicos. Use node instagram.mjs check para confirmar a identidade e node instagram.mjs list para listar identificadores. Só após aprovação da legenda e do vídeo correspondente, defina NEXUS_IG_VIDEO como URL HTTPS pública direta do MP4 aprovado, sem parâmetros, e execute node instagram.mjs publish-approved IDENTIFICADOR. O operador deve verificar que o vídeo hospedado corresponde ao kit. O NEXUS não hospeda vídeos automaticamente. Cada tentativa cria um registro privado em work/ig-*.json para bloquear reenvios. Confira o resultado no Instagram antes de tratar falhas. Não há envio agendado, renovação automática do token ou validação real sem a conta autorizada.

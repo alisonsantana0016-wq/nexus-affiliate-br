@@ -512,6 +512,86 @@ function navigation() {
 }
 window.addEventListener("hashchange", navigation);
 navigation();
+async function openPost(p, name) {
+  const ig = name === "Instagram",
+    dialog = $("#social"),
+    feedback = $("#social-feedback");
+  try {
+    const kit = await api("kit/" + encodeURIComponent(p.id));
+    if (expired(p) || !products.includes(p) || failed || requests)
+      throw Error();
+    const video = new Blob(
+      [Uint8Array.from(atob(kit.mp4), (c) => c.charCodeAt(0))],
+      { type: "video/mp4" },
+    );
+    const src = URL.createObjectURL(video);
+    const valid = () =>
+      !expired(p) && products.includes(p) && !failed && !requests;
+    $("#network").textContent = name;
+    $("#post-name").textContent = p.name;
+    $("#post-account").textContent = ig
+      ? "@nexusachadosbr • Use Novo post para carregar o vídeo."
+      : "@nexus.achados.br • Revise no TikTok Studio antes de postar.";
+    $("#preview").src = src;
+    $("#caption").value = ig
+      ? kit.texts.Instagram
+      : "Publicidade • Link de afiliado. Posso receber comissão.\\n" +
+        (kit.intro ? kit.intro + "\\n" : "") +
+        p.name +
+        " • " +
+        money(p.price) +
+        " na " +
+        p.store +
+        "\\nConfira preço e disponibilidade na loja.\\n" +
+        p.url +
+        "\\n#Achados #Publicidade";
+    feedback.textContent = "";
+    const link = $("#open-network");
+    link.href = ig
+      ? "https://www.instagram.com/nexusachadosbr/"
+      : "https://www.tiktok.com/tiktokstudio/upload?lang=pt-BR";
+    link.textContent = ig ? "Abrir Instagram" : "Abrir TikTok Studio";
+    link.onclick = (event) => {
+      if (!valid()) {
+        event.preventDefault();
+        feedback.textContent = "Oferta alterada ou vencida. Reabra o kit.";
+      }
+    };
+    $("#get-video").onclick = () => {
+      if (valid())
+        download(
+          video,
+          name +
+            "-" +
+            p.name.replace(/[^a-zA-Z0-9-]+/g, "-").slice(0, 48) +
+            ".mp4",
+        );
+      else feedback.textContent = "Revise a oferta.";
+    };
+    $("#copy-caption").onclick = async () => {
+      if (!valid()) {
+        feedback.textContent = "Revise a oferta.";
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText($("#caption").value);
+        feedback.textContent = "Legenda copiada.";
+      } catch {
+        $("#caption").select();
+        feedback.textContent = "Use Ctrl+C para copiar.";
+      }
+    };
+    $("#back-social").onclick = () => dialog.close();
+    dialog.onclose = () => {
+      $("#preview").pause();
+      $("#preview").removeAttribute("src");
+      URL.revokeObjectURL(src);
+    };
+    dialog.showModal();
+  } catch {
+    notify("Não foi possível abrir o kit. Atualize a fila.");
+  }
+}
 async function status() {
   if (failed || requests || !state) return;
   try {
@@ -572,6 +652,8 @@ async function status() {
             }
           }),
         );
+      for (const name of ["Instagram", "TikTok"])
+        actions.append(button(name, () => openPost(p, name)));
       row.append(actions);
       box.append(row);
     }
