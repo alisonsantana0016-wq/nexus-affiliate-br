@@ -1,4 +1,8 @@
-# Verificação da versão 0.1
+# Verificação da versão 1.0
+
+Em 13/12/2026, os 10 testes de regras locais passaram com Node 26. O fluxo em perfil temporário do Edge cobriu criação, persistência, alteração de link com perda de confirmação, lote com preço decimal, filtro Destaque, fila, troca para Instagram, downloads de TXT, PNG e backup, avanço para o segundo item e largura de página em 360, 768 e 1280 px. As verificações de download conferiram conclusão, sem inspeção visual do PNG. Sem conexão a contas ou envio de conteúdo. A fila usa regras locais. Não há agentes externos em execução.
+
+# Histórico da versão 0.1
 
 Verificada em 11/12/2026.
 

@@ -1,30 +1,468 @@
-import {product,rank,content,parseBackup,money} from './core.mjs';
-const $=s=>document.querySelector(s),key='nexus-commerce-v1';let products=[],storageFailed=false;
-function notify(message){$('#toast').textContent=message;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('#toast').textContent='',6500);}
-try{const raw=localStorage.getItem(key);if(raw)products=parseBackup(raw);}catch{storageFailed=true;notify('Falha ao carregar os dados. Os dados existentes foram preservados.');}
-const backup=items=>JSON.stringify({version:1,products:items},null,2);
-function save(next){if(storageFailed)throw Error('Armazenamento indisponível ou corrompido. Preserve os dados existentes antes de continuar.');localStorage.setItem(key,backup(next));products=next;$('#draft').value='';render();}
-const el=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
-function button(text,action){const n=el('button',text);n.addEventListener('click',action);return n;}
-function edit(p){$('#form').reset();$('#form-error').textContent='';$('#form-title').textContent=p?'Editar produto':'Cadastrar produto';$('#form').elements.id.value='';if(p)for(const [k,v] of Object.entries(p)){const field=$('#form').elements.namedItem(k);if(field){if(field.type==='checkbox')field.checked=v;else field.value=v;}}$('#editor').showModal();}
-function render(){
- $('#count').textContent=products.length;$('#highlights').textContent=products.filter(p=>rank(p).score>=70).length;$('#discount').textContent=(products.length?products.reduce((s,p)=>s+rank(p).discount,0)/products.length:0).toFixed(0)+'%';
- const search=$('#search').value.toLocaleLowerCase('pt-BR'),filter=$('#filter').value,sort=$('#sort').value;
- const visible=products.filter(p=>[p.name,p.store,p.category].join(' ').toLocaleLowerCase('pt-BR').includes(search)&&(!filter||rank(p).label===filter)).sort((a,b)=>sort==='price'?a.price-b.price:sort==='name'?a.name.localeCompare(b.name,'pt-BR'):rank(b).score-rank(a).score);
- $('#products').replaceChildren();
- if(!visible.length){const empty=el('div','','empty');empty.append(el('h3',products.length?'Nenhum resultado encontrado':'Seu catálogo começa aqui.'),el('p',products.length?'Experimente outra busca ou classificação.':'Cadastre seu primeiro produto com os dados e o link do programa de afiliados.'));if(!products.length)empty.append(button('Cadastrar primeiro produto',()=>edit()));$('#products').append(empty);}
- for(const p of visible){const r=rank(p),card=el('article','','card'),top=el('div','','card-top');top.append(el('span',p.category,'category'),el('span',`${r.label} · ${r.score}/100`,'badge'));const price=el('div',money(p.price),'price');if(r.discount>0)price.append(el('del',money(p.original)));card.append(top,el('h3',p.name),el('span',p.store,'category'),price,el('p',`${r.discount.toFixed(0)}% de desconto informado · ${p.commission}% de comissão`),el('p',`Estimativa por venda: ${money(r.estimate)}. Não é receita realizada.`));if(p.url){const link=el('a',p.verified?'Abrir link conferido por você':'Abrir link não verificado');link.href=p.url;link.target='_blank';link.rel='noopener noreferrer sponsored';card.append(link);}else card.append(el('p','Sem link de afiliado.'));const actions=el('div','','actions');actions.append(button('Editar',()=>edit(p)),button('Criar conteúdo',()=>{$('#content-product').value=p.id;generate();$('#studio').scrollIntoView({behavior:'smooth'});}),button('Excluir',()=>{if(confirm(`Excluir “${p.name}”?`))try{save(products.filter(x=>x.id!==p.id));notify('Produto excluído.');}catch(e){notify(e.message);}}));card.append(actions);$('#products').append(card);}
- const selected=$('#content-product').value;$('#content-product').replaceChildren();if(!products.length){const opt=el('option','Cadastre um produto');opt.value='';$('#content-product').append(opt);}for(const p of products){const opt=el('option',p.name);opt.value=p.id;$('#content-product').append(opt);}if(products.some(p=>p.id===selected))$('#content-product').value=selected;$('#generate').disabled=!products.length;
+import {
+  product,
+  rank,
+  content,
+  parseBackup,
+  money,
+  batch,
+  stage,
+  queue,
+  expired,
+} from "./core.mjs";
+const $ = (s) => document.querySelector(s),
+  key = "nexus-commerce-v1";
+let snapshot = null;
+let products = [],
+  storageFailed = false;
+function notify(message) {
+  $("#toast").textContent = message;
+  clearTimeout(notify.timer);
+  notify.timer = setTimeout(() => ($("#toast").textContent = ""), 6500);
 }
-function generate(){try{const p=products.find(x=>x.id===$('#content-product').value);if(!p)throw Error('Cadastre um produto primeiro.');$('#draft').value=content(p,$('#channel').value);notify('Rascunho gerado. Confira as informações antes de publicar.');}catch(e){$('#draft').value='';notify(e.message);}}
-$('#new').onclick=()=>edit();$('#close').onclick=()=>$('#editor').close();
-$('#form').onsubmit=event=>{event.preventDefault();try{const data=Object.fromEntries(new FormData(event.target));data.verified=event.target.elements.verified.checked;const p=product(data);if(p.verified&&!p.url)throw Error('Informe o link antes de marcá-lo como verificado.');save(products.some(x=>x.id===p.id)?products.map(x=>x.id===p.id?p:x):[...products,p]);$('#editor').close();notify('Produto salvo neste navegador.');}catch(e){$('#form-error').textContent=e.message;}};
-for(const id of ['search','filter','sort'])$('#'+id).addEventListener(id==='search'?'input':'change',render);
-$('#generate').onclick=generate;
-$('#copy').onclick=async()=>{if(!$('#draft').value.trim())return notify('Gere um texto primeiro.');try{await navigator.clipboard.writeText($('#draft').value);notify('Texto copiado.');}catch{$('#draft').focus();$('#draft').select();notify('Copie o texto selecionado manualmente (Ctrl+C).');}};
-$('#export').onclick=()=>{const blob=new Blob([backup(products)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a','');a.href=url;a.download='nexus-commerce-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Backup exportado. Guarde-o em um local seguro.');};
-$('#import').onchange=async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>2_000_000)throw Error('O limite para backup é 2 MB.');const incoming=parseBackup(await file.text());if(confirm(`Substituir o catálogo atual por ${incoming.length} produtos do backup? Exporte os dados atuais antes de continuar.`)){save(incoming);$('#draft').value='';notify('Backup importado.');}}catch(e){notify('Importação não realizada: '+e.message);}finally{event.target.value='';}};
-const importLabel=$('#import').parentElement;
-importLabel.tabIndex=0;importLabel.setAttribute('role','button');
-importLabel.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();$('#import').click();}});
+try {
+  const raw = localStorage.getItem(key);
+  snapshot = raw;
+  if (raw) products = parseBackup(raw);
+} catch {
+  storageFailed = true;
+  notify("Falha ao carregar os dados. Os dados existentes foram preservados.");
+}
+const backup = (items) =>
+  JSON.stringify({ version: 1, products: items }, null, 2);
+function save(next) {
+  if (storageFailed)
+    throw Error(
+      "Armazenamento indisponível ou corrompido. Preserve os dados existentes antes de continuar.",
+    );
+  if (localStorage.getItem(key) !== snapshot)
+    throw Error(
+      "Catálogo alterado em outra aba. Recarregue antes de continuar.",
+    );
+  const json = backup(next);
+  if (next.length > 1000 || new Blob([json]).size > 2000000)
+    throw Error(
+      "Limite de 1.000 produtos ou 2 MB atingido. Exporte um backup.",
+    );
+  localStorage.setItem(key, json);
+  snapshot = json;
+  products = next;
+  render();
+}
+const el = (tag, text, cls) => {
+  const n = document.createElement(tag);
+  n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+};
+function button(text, action) {
+  const n = el("button", text);
+  n.addEventListener("click", action);
+  return n;
+}
+function edit(p) {
+  $("#form").reset();
+  $("#form-error").textContent = "";
+  $("#form-title").textContent = p ? "Editar produto" : "Cadastrar produto";
+  $("#form").elements.id.value = "";
+  if (p)
+    for (const [k, v] of Object.entries(p)) {
+      const field = $("#form").elements.namedItem(k);
+      if (field) {
+        if (field.type === "checkbox") field.checked = v;
+        else field.value = v;
+      }
+    }
+  $("#editor").showModal();
+}
+function render() {
+  const ready = queue(products);
+  const done = products.filter((p) => stage(p) === "Divulgada").length;
+  $("#next-title").textContent = ready.length
+    ? "A seguir · " + ready[0].name
+    : "Nenhuma oferta pronta";
+  $("#summary").textContent =
+    ready.length +
+    " na fila · " +
+    (products.length - ready.length - done) +
+    " para revisar · " +
+    done +
+    " divulgadas";
+  $("#next").disabled = $("#bundle").disabled = !ready.length;
+
+  $("#count").textContent = products.length;
+  $("#highlights").textContent = ready.filter(
+    (p) => rank(p).score >= 70,
+  ).length;
+  $("#discount").textContent =
+    (products.length
+      ? products.reduce((s, p) => s + rank(p).discount, 0) / products.length
+      : 0
+    ).toFixed(0) + "%";
+  const search = $("#search").value.toLocaleLowerCase("pt-BR"),
+    filter = $("#filter").value,
+    sort = $("#sort").value;
+  const visible = products
+    .filter(
+      (p) =>
+        [p.name, p.store, p.category]
+          .join(" ")
+          .toLocaleLowerCase("pt-BR")
+          .includes(search) &&
+        (!$("#stage").value || stage(p) === $("#stage").value) &&
+        (!filter || rank(p).label === filter),
+    )
+    .sort((a, b) =>
+      sort === "price"
+        ? a.price - b.price
+        : sort === "name"
+          ? a.name.localeCompare(b.name, "pt-BR")
+          : rank(b).score - rank(a).score,
+    );
+  $("#products").replaceChildren();
+  if (!visible.length) {
+    const empty = el("div", "", "empty");
+    empty.append(
+      el(
+        "h3",
+        products.length
+          ? "Nenhum resultado encontrado"
+          : "Seu catálogo começa aqui.",
+      ),
+      el(
+        "p",
+        products.length
+          ? "Experimente outra busca ou classificação."
+          : "Cadastre seu primeiro produto com os dados e o link do programa de afiliados.",
+      ),
+    );
+    if (!products.length)
+      empty.append(button("Cadastrar primeiro produto", () => edit()));
+    $("#products").append(empty);
+  }
+  for (const p of visible) {
+    const r = rank(p),
+      card = el("article", "", "card"),
+      top = el("div", "", "card-top");
+    top.append(
+      el("span", p.category + " · " + stage(p), "category"),
+      el("span", `${r.label} · ${r.score}/100`, "badge"),
+    );
+    const price = el("div", money(p.price), "price");
+    if (r.discount > 0) price.append(el("del", money(p.original)));
+    card.append(
+      top,
+      el("h3", p.name),
+      el("span", p.store, "category"),
+      price,
+      el(
+        "p",
+        `${Math.floor(r.discount + 1e-8)}% de desconto informado · ${p.commission}% de comissão`,
+      ),
+      el(
+        "p",
+        `Estimativa por venda: ${money(r.estimate)}. Não é receita realizada.`,
+      ),
+    );
+    if (p.expires)
+      card.append(
+        el("p", "Validade: " + p.expires.split("-").reverse().join("/")),
+      );
+    if (p.url) {
+      const link = el(
+        "a",
+        p.verified
+          ? "Abrir link conferido por você"
+          : "Abrir link não verificado",
+      );
+      link.href = p.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer sponsored";
+      card.append(link);
+    } else card.append(el("p", "Sem link de afiliado."));
+    const actions = el("div", "", "actions");
+    actions.append(
+      button("Editar", () => edit(p)),
+      button(p.done ? "Recolocar na fila" : "Criar conteúdo", () => {
+        if (p.done) {
+          try {
+            save(
+              products.map((x) => (x.id === p.id ? { ...x, done: false } : x)),
+            );
+          } catch (e) {
+            notify(e.message);
+          }
+        } else prepare(p);
+      }),
+      button("Excluir", () => {
+        if (confirm(`Excluir “${p.name}”?`))
+          try {
+            save(products.filter((x) => x.id !== p.id));
+            notify("Produto excluído.");
+          } catch (e) {
+            notify(e.message);
+          }
+      }),
+    );
+    card.append(actions);
+    $("#products").append(card);
+  }
+  const selected = $("#content-product").value;
+  $("#content-product").replaceChildren();
+  if (!products.length) {
+    const opt = el("option", "Cadastre um produto");
+    opt.value = "";
+    $("#content-product").append(opt);
+  }
+  for (const p of products) {
+    const opt = el("option", p.name);
+    opt.value = p.id;
+    $("#content-product").append(opt);
+  }
+  if (products.some((p) => p.id === selected))
+    $("#content-product").value = selected;
+  $("#generate").disabled = !products.length;
+  sync();
+}
+let active = null;
+function sync() {
+  const p = current();
+  if (active !== p) {
+    active = p;
+    $("#draft").value = "";
+    $("#hint").textContent = "";
+  }
+  $("#finish").disabled = !p || stage(p) !== "Pronta";
+  $("#art").disabled = !p || !p.verified || expired(p);
+  $("#draft").disabled = !pIsUsable();
+  $("#copy").disabled = !pIsUsable() || !$("#draft").value;
+}
+function current() {
+  return products.find((p) => p.id === $("#content-product").value);
+}
+function prepare(p) {
+  if (!p) return;
+  $("#content-product").value = p.id;
+  generate();
+  $("#studio").scrollIntoView({ behavior: "smooth" });
+}
+function generate() {
+  sync();
+  try {
+    const p = products.find((x) => x.id === $("#content-product").value);
+    if (!p) throw Error("Cadastre um produto primeiro.");
+    $("#draft").value = content(p, $("#channel").value);
+    $("#hint").textContent =
+      "Confira preço e disponibilidade antes de publicar.";
+  } catch (e) {
+    $("#draft").value = "";
+    $("#hint").textContent = e.message;
+  }
+  sync();
+}
+$("#new").onclick = () => edit();
+$("#close").onclick = () => $("#editor").close();
+$("#form").onsubmit = (event) => {
+  event.preventDefault();
+  try {
+    const data = Object.fromEntries(new FormData(event.target));
+    data.verified = event.target.elements.verified.checked;
+    const p = product(data);
+    if (data.verified && !p.url)
+      throw Error("Informe o link antes de marcá-lo como verificado.");
+    if (p.url && products.some((x) => x.id !== p.id && x.url === p.url))
+      throw Error("Esse link já está cadastrado. Edite o produto existente.");
+    save(
+      products.some((x) => x.id === p.id)
+        ? products.map((x) => (x.id === p.id ? p : x))
+        : [...products, p],
+    );
+    $("#editor").close();
+    notify("Produto salvo neste navegador.");
+  } catch (e) {
+    $("#form-error").textContent = e.message;
+  }
+};
+for (const id of ["search", "filter", "sort", "stage"])
+  $("#" + id).addEventListener(id === "search" ? "input" : "change", render);
+$("#generate").onclick = generate;
+$("#copy").onclick = async () => {
+  if (!current() || expired(current())) return notify("Oferta vencida.");
+  if (!$("#draft").value.trim()) return notify("Gere um texto primeiro.");
+  try {
+    await navigator.clipboard.writeText($("#draft").value);
+    notify("Texto copiado.");
+  } catch {
+    $("#draft").focus();
+    $("#draft").select();
+    notify("Copie o texto selecionado manualmente (Ctrl+C).");
+  }
+};
+$("#export").onclick = () => {
+  const blob = new Blob([backup(products)], { type: "application/json" }),
+    url = URL.createObjectURL(blob),
+    a = el("a", "");
+  a.href = url;
+  a.download = "nexus-commerce-backup.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  notify("Backup exportado. Guarde-o em um local seguro.");
+};
+$("#import").onchange = async (event) => {
+  try {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 2_000_000) throw Error("O limite para backup é 2 MB.");
+    const incoming = parseBackup(await file.text());
+    if (
+      confirm(
+        `Substituir o catálogo atual por ${incoming.length} produtos do backup? Exporte os dados atuais antes de continuar.`,
+      )
+    ) {
+      save(incoming);
+      $("#draft").value = "";
+      notify("Backup importado.");
+    }
+  } catch (e) {
+    notify("Importação não realizada: " + e.message);
+  } finally {
+    event.target.value = "";
+  }
+};
+const importLabel = $("#import").parentElement;
+importLabel.tabIndex = 0;
+importLabel.setAttribute("role", "button");
+importLabel.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    $("#import").click();
+  }
+});
+// Inicialização após os controles da fila.
+
+function download(blob, name) {
+  const a = el("a", "");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+$("#form").elements.url.oninput = () =>
+  ($("#form").elements.verified.checked = false);
+$("#bulk").onclick = () => $("#lot").showModal();
+$("#dismiss").onclick = () => $("#lot").close();
+$("#rows").oninput = () => ($("#checked").checked = false);
+$("#add").onclick = () => {
+  try {
+    const incoming = batch($("#rows").value, products, $("#checked").checked);
+    save([...products, ...incoming]);
+    $("#lot").close();
+    $("#rows").value = "";
+    $("#checked").checked = false;
+    $("#batch-error").textContent = "";
+    notify(incoming.length + " produto(s) adicionado(s).");
+  } catch (e) {
+    $("#batch-error").textContent = e.message;
+  }
+};
+$("#next").onclick = () => prepare(queue(products)[0]);
+$("#channel").onchange = () => {
+  $("#batch-channel").value = $("#channel").value;
+  generate();
+};
+$("#batch-channel").onchange = () => {
+  $("#channel").value = $("#batch-channel").value;
+  if (current()) generate();
+};
+$("#content-product").onchange = generate;
+$("#draft").oninput = sync;
+$("#draft").disabled = !pIsUsable();
+function pIsUsable() {
+  return current()?.verified && !expired(current());
+}
+$("#bundle").onclick = () => {
+  const ready = queue(products);
+  if (!ready.length) return render();
+  const channel = $("#batch-channel").value;
+  const texts = ready
+    .map((p) => content(p, channel))
+    .join("\n\n────────────────────\n\n");
+  download(
+    new Blob([texts], { type: "text/plain;charset=utf-8" }),
+    "NEXUS-" + channel + ".txt",
+  );
+  notify("Textos gerados no formato " + channel + ". A fila foi mantida.");
+};
+$("#finish").onclick = () => {
+  const p = current();
+  if (!p || stage(p) !== "Pronta") return render();
+  try {
+    save(products.map((x) => (x === p ? { ...x, done: true } : x)));
+    const next = queue(products)[0];
+    if (next) prepare(next);
+    notify(next ? "Registro salvo. Próximo texto pronto." : "Fila concluída.");
+  } catch (e) {
+    notify(e.message);
+  }
+};
+$("#art").onclick = () => {
+  const p = current();
+  if (!p || !p.verified || expired(p)) return render();
+  const canvas = el("canvas", "");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#102d27";
+  ctx.fillRect(0, 0, 1080, 1350);
+  const draw = (text, y, size, color = "#ffffff") => {
+    ctx.fillStyle = color;
+    ctx.font = "bold " + size + "px system-ui";
+    ctx.fillText(text, 80, y, 920);
+  };
+  const lime = "#c7f793";
+  draw("NEXUS   /   COMMERCE", 120, 38, lime);
+  draw(p.store, 235, 42);
+  let lines = [],
+    size = 88;
+  do {
+    ctx.font = "bold " + size + "px system-ui";
+    lines = [""];
+    for (const word of p.name.split(/\s+/)) {
+      let i = lines.length - 1;
+      const candidate = (lines[i] + " " + word).trim();
+      if (lines[i] && ctx.measureText(candidate).width > 920) lines.push(word);
+      else lines[i] = candidate;
+    }
+    if (lines.length * size * 1.2 <= 480) break;
+    size -= 4;
+  } while (size > 28);
+  lines.forEach((line, i) => draw(line, 355 + i * size * 1.2, size));
+  if (p.original > p.price) draw("De " + money(p.original), 880, 46);
+  draw(money(p.price), 1020, 126, lime);
+  if (p.expires)
+    draw("Válida até " + p.expires.split("-").reverse().join("/"), 1110, 38);
+  draw("Publicidade • Posso receber comissão pela compra.", 1220, 32);
+  draw("Confirme preço e disponibilidade na loja.", 1275, 32);
+  canvas.toBlob((blob) =>
+    blob
+      ? download(blob, "NEXUS-oferta.png")
+      : notify("Não foi possível gerar a imagem."),
+  );
+};
+function navigation() {
+  for (const link of document.querySelectorAll(".nav"))
+    link.classList.toggle(
+      "active",
+      link.hash === (location.hash || "#catalog"),
+    );
+}
+window.addEventListener("hashchange", navigation);
+navigation();
+let day = new Date().toDateString();
+setInterval(() => {
+  const today = new Date().toDateString();
+  if (day !== today) {
+    day = today;
+    render();
+  }
+}, 30000);
 render();

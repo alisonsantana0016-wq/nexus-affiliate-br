@@ -1,4 +1,4 @@
-# NEXUS Commerce 0.1
+# NEXUS Commerce 1.0
 
 Demonstração funcional para organizar produtos, links de afiliados e conteúdo em português. Entrada manual, sem dependências de produção, serviços pagos, credenciais ou integração simulada.
 
@@ -6,9 +6,14 @@ Demonstração funcional para organizar produtos, links de afiliados e conteúdo
 - Cadastro, edição e exclusão de produtos com preços, categoria, loja, comissão e link HTTPS.
 - Busca, filtros e ordenação por preço, nome ou pontuação.
 - Pontuação: desconto limitado a 50 pontos + comissão limitada a 20% × 1,5 + 20 pontos para link conferido pelo usuário. Não prevê vendas.
-- Rascunhos de WhatsApp, Instagram e roteiro curto, gerados por modelos locais com divulgação de afiliação. Sem IA externa e sem publicação automática.
+- Rascunhos de WhatsApp, Telegram, Instagram e roteiro curto, gerados por modelos locais com divulgação de afiliação. Sem IA externa e sem publicação automática.
 - Persistência no localStorage, exportação e importação de backup JSON validado.
 - Catálogo começa vazio: não há preços, ganhos ou integrações fictícias.
+
+## Rotina de divulgação
+Use **Colar planilha** para inserir até 1.000 itens no catálogo (backup de até 2 MB). Cole uma linha por produto, sem cabeçalho, com colunas separadas por tabulação ou ponto e vírgula. Ordem das colunas: nome, loja, preço atual, anterior, comissão, link, categoria opcional e validade opcional (AAAA-MM-DD). Sem preço anterior, o atual é repetido. Comissão vazia vale zero.
+
+A fila inclui links conferidos por você até o fim do dia de validade no horário local. A maior pontuação vem primeiro, com desempate pela comissão estimada. Baixe todos os textos em TXT ou prepare uma oferta por vez, com arte PNG de 1080 × 1350. Edições no texto são temporárias e não alteram o arquivo em lote. Após publicar no canal escolhido, marque a oferta como divulgada para avançar. Editar um produto o devolve à revisão ou à fila. Nenhum envio automático é feito.
 
 ## Executar e testar
 Requer Node.js 22 ou superior para desenvolvimento. Sem instalação de pacotes:
