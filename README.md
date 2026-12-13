@@ -1,4 +1,15 @@
-# NEXUS Commerce 1.0
+# NEXUS Commerce 1.1
+
+## Central privada no Windows
+O atalho NEXUS Commerce abre http://127.0.0.1:4387/ neste computador. A demonstração pública e o painel privado têm catálogos separados. Transfira dados existentes por Exportar backup e Importar backup (substitui o catálogo). Cadastre novas ofertas diretamente na central privada.
+
+O processo local verifica a fila a cada 30 segundos e após salvar. Valida as datas e a confirmação manual, ordena por pontuação, evita links duplicados e cria um kit por versão da oferta. O modelo Qwen2.5 1.5B Instruct Q4_K_M sugere uma pergunta em português. O filtro usa o texto padrão se a sugestão não atender ao formato. Os dados comerciais vêm do cadastro. A arte e o vídeo vertical de 10 segundos são gerados localmente. Revise os textos e os valores. A publicação depende dos canais do titular. Não há disparos automáticos, monitoramento de preços externos ou conexão com lojas.
+
+A pausa impede novos trabalhos após o atual. O serviço precisa do computador ligado, acordado e com a sessão iniciada. A pasta work contém modelo, catálogo, cópia anterior e materiais privados. A exclusão de um produto tira o kit da fila, mas os arquivos antigos permanecem no disco. Não compartilhe essa pasta. Outros usuários e programas da máquina podem acessar o serviço local. Para remover o início automático, retire apenas o atalho NEXUS Commerce - Agentes na pasta shell:startup. Para reiniciar manualmente use npm run agents na raiz do repositório.
+
+Para reinstalar em Windows x64, use Node 26, npm ci --ignore-scripts e salve [o modelo](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf) em work/model.gguf. O serviço confere o SHA-256 antes do carregamento. O modelo e as dependências instaladas não fazem parte do ZIP.
+
+## Demonstração pública
 
 Demonstração funcional para organizar produtos, links de afiliados e conteúdo em português. Entrada manual, sem dependências de produção, serviços pagos, credenciais ou integração simulada.
 

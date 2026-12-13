@@ -24,3 +24,6 @@ Verificada em 11/12/2026.
 
 ## Limites
 Persistência local, sem conta, sincronização, coleta de métricas ou tarefas em segundo plano. Texto por modelos fixos, sem geração de imagens, vídeo, voz ou uso de IA externa. Valores dependem da entrada manual e precisam ser conferidos na loja antes de divulgar.
+
+## Versão 1.1 • 13/12/2026
+A IA local carregou o arquivo com SHA-256 conferido e gerou uma pergunta em português. O mecanismo emitiu aviso sobre o tipo de um token especial, corrigido pelo próprio carregador. Com uma oferta fictícia e a aba fechada, o serviço concluiu o kit. Em nova aba do Edge foram baixados TXT, PNG e MP4, com pausa e retomada da fila e remoção da oferta de teste. Atalhos de entrada no Windows e área de trabalho criados. Não foi feita reinicialização do computador, ensaio de 24 horas nem publicação em contas sociais.

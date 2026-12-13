@@ -11,6 +11,47 @@ import {
 } from "./core.mjs";
 const $ = (s) => document.querySelector(s),
   key = "nexus-commerce-v1";
+const local = location.origin === "http://127.0.0.1:4387";
+let state,
+  pending = Promise.resolve(),
+  failed = false,
+  requests = 0;
+async function api(route, body) {
+  const res = await fetch("/" + route, {
+    headers: { "X-Nexus": "local", "Content-Type": "application/json" },
+    method: body ? "POST" : "GET",
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok)
+    throw Error("A central não respondeu ou o catálogo mudou em outra aba.");
+  return res.json();
+}
+function syncServer(items) {
+  if (!local) return;
+  requests++;
+  $("#pulse").textContent = "Salvando na central…";
+  pending = pending
+    .then(async () => {
+      if (failed) return;
+      const result = await api("api", {
+        version: 1,
+        revision: state.revision,
+        products: items,
+        paused: state.paused,
+      });
+      state.revision = result.revision;
+      if (requests === 1) localStorage.removeItem(key + "-pending");
+    })
+    .catch(() => {
+      failed = true;
+      $("#pulse").textContent =
+        "Alterações não sincronizadas. Exporte um backup antes de recarregar.";
+    })
+    .finally(() => {
+      requests--;
+      if (!requests) status();
+    });
+}
 let snapshot = null;
 let products = [],
   storageFailed = false;
@@ -22,7 +63,17 @@ function notify(message) {
 try {
   const raw = localStorage.getItem(key);
   snapshot = raw;
-  if (raw) products = parseBackup(raw);
+  if (local) {
+    state = await api("api");
+    products = parseBackup(JSON.stringify(state));
+    if (raw && localStorage.getItem(key + "-pending")) {
+      products = parseBackup(raw);
+      failed = true;
+      $("#pulse").textContent =
+        "Backup local pendente. Exporte os dados e recarregue para comparar antes de importar.";
+      localStorage.removeItem(key + "-pending");
+    }
+  } else if (raw) products = parseBackup(raw);
 } catch {
   storageFailed = true;
   notify("Falha ao carregar os dados. Os dados existentes foram preservados.");
@@ -30,7 +81,7 @@ try {
 const backup = (items) =>
   JSON.stringify({ version: 1, products: items }, null, 2);
 function save(next) {
-  if (storageFailed)
+  if (storageFailed || failed)
     throw Error(
       "Armazenamento indisponível ou corrompido. Preserve os dados existentes antes de continuar.",
     );
@@ -45,6 +96,10 @@ function save(next) {
     );
   localStorage.setItem(key, json);
   snapshot = json;
+  if (local) {
+    localStorage.setItem(key + "-pending", "1");
+    syncServer(next);
+  }
   products = next;
   render();
 }
@@ -457,6 +512,100 @@ function navigation() {
 }
 window.addEventListener("hashchange", navigation);
 navigation();
+async function status() {
+  if (failed || requests || !state) return;
+  try {
+    const data = await api("status");
+    if (requests || failed) return;
+    if (data.revision !== state.revision) {
+      failed = true;
+      $("#pulse").textContent =
+        "Catálogo atualizado em outra aba. Recarregue para continuar.";
+      return;
+    }
+    $("#pause").textContent = state.paused
+      ? "Retomar agentes"
+      : "Pausar agentes";
+    $("#pulse").textContent = [
+      state.paused ? "Pausado" : data.activity,
+      data.ai ? "IA local carregada" : "IA em inicialização",
+      data.ready.length + " kits prontos",
+      data.waiting + " na fila",
+      "Último ciclo " + new Date(data.last).toLocaleTimeString("pt-BR"),
+    ].join(" · ");
+    const box = $("#kits");
+    box.replaceChildren();
+    for (const p of queue(products).filter((x) => data.ready.includes(x.id))) {
+      const row = el("div", "", "integration");
+      row.append(el("p", p.name));
+      const actions = el("div", "", "actions");
+      for (const type of ["Textos", "Arte PNG", "Vídeo MP4"])
+        actions.append(
+          button(type, async () => {
+            try {
+              const kit = await api("kit/" + encodeURIComponent(p.id));
+              if (type === "Textos")
+                download(
+                  new Blob([
+                    Object.entries(kit.texts)
+                      .map(([ch, s]) => ch + "\\n" + s)
+                      .join("\\n\\n"),
+                  ]),
+                  "NEXUS-textos.txt",
+                );
+              else {
+                const a = el("a", "");
+                const video = type === "Vídeo MP4";
+                a.href = video
+                  ? "data:video/mp4;base64," + kit.mp4
+                  : "data:image/png;base64," + kit.png;
+                a.download = video ? "NEXUS-video.mp4" : "NEXUS-arte.png";
+                a.click();
+              }
+              notify(
+                kit.intro
+                  ? "Abertura por IA. Revise antes de usar."
+                  : "Texto padrão usado após revisão automática.",
+              );
+            } catch {
+              notify("Kit indisponível. Atualize a fila.");
+            }
+          }),
+        );
+      row.append(actions);
+      box.append(row);
+    }
+  } catch {
+    $("#pulse").textContent = "Sem resposta do serviço local.";
+  }
+}
+if (local) {
+  $("#local-link").hidden = true;
+  $(".notice").textContent =
+    "Painel privado • Os dados ficam neste PC. A fila roda com o navegador fechado enquanto o serviço estiver ativo. Revise o texto da IA antes de publicar.";
+  $("#integrations")
+    .querySelectorAll("p")
+    .forEach((p) => {
+      if (p.textContent.includes("servidor"))
+        p.textContent =
+          "O serviço grava o catálogo e os materiais em disco neste PC. Exporte um backup regularmente.";
+    });
+  $("#studio p:not(.eyebrow)").textContent =
+    "O estúdio usa textos fixos. Os kits da central incluem uma abertura por IA quando ela passa pelo filtro.";
+  if (state) {
+    $("#controls").hidden = false;
+    $("#refresh").onclick = status;
+    $("#pause").onclick = () => {
+      if (!failed) {
+        state.paused = !state.paused;
+        syncServer(products);
+      }
+    };
+    await status();
+    setInterval(status, 10000);
+  } else
+    $("#pulse").textContent = "Falha ao abrir a central. Recarregue a página.";
+}
 let day = new Date().toDateString();
 setInterval(() => {
   const today = new Date().toDateString();

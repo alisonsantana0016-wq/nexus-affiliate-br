@@ -9,7 +9,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>NEXUS Commerce • Ofertas</title>
     <link rel="stylesheet" href="style.css" />
@@ -19,11 +19,12 @@
     <aside>
       <a class="brand" href="#">N<span>✳</span>XUS<small>COMMERCE</small></a>
       <p class="nav-label">SEU ESPAÇO DE TRABALHO</p>
-      <a class="nav active" href="#catalog">◈ &nbsp; Catálogo de ofertas</a
+      <a class="nav" href="#agents">✦ &nbsp; Agentes</a
+      ><a class="nav active" href="#catalog">◈ &nbsp; Catálogo de ofertas</a
       ><a class="nav" href="#studio">✎ &nbsp; Estúdio de conteúdo</a
       ><a class="nav" href="#integrations">◎ &nbsp; Integrações</a>
       <div class="aside-bottom">
-        <span class="pill">VERSÃO 1.0</span>
+        <span class="pill">VERSÃO 1.1</span>
         <p>Seu próximo conteúdo<br />começa com uma boa oferta.</p>
         <small>Entrada manual · Sem mensalidade</small>
       </div>
@@ -47,9 +48,32 @@
         </div>
       </section>
       <div class="notice">
-        <strong>Versão 1.0</strong> Seus cadastros ficam apenas neste navegador.
+        <strong>Versão 1.1</strong> Seus cadastros ficam apenas neste navegador.
         Exporte um backup para preservá-los. Não insira senhas ou chaves de API.
       </div>
+      <section id="agents" class="panel">
+        <p class="eyebrow">AUTOMAÇÃO • NEXUS</p>
+        <h2>Central de agentes</h2>
+        <p id="pulse" role="status">
+          A demonstração pública funciona no navegador. Para trabalhar com a
+          página fechada, use o painel privado no computador com o NEXUS
+          instalado.
+        </p>
+        <a
+          id="local-link"
+          href="http://127.0.0.1:4387/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Abrir painel privado neste PC</a
+        >
+        <div id="controls" hidden>
+          <div class="actions">
+            <button id="pause"></button
+            ><button id="refresh">Atualizar status</button>
+          </div>
+          <div id="kits"></div>
+        </div>
+      </section>
       <section class="stats" aria-label="Resumo">
         <article>
           <span>Produtos no catálogo</span><strong id="count">0</strong
@@ -195,7 +219,7 @@
         </p>
       </section>
       <footer>
-        NEXUS Commerce · 1.0 <span>Organize. Revise. Compartilhe.</span>
+        NEXUS Commerce · 1.1 <span>Organize. Revise. Compartilhe.</span>
       </footer>
     </main>
     <dialog id="editor">
