@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101810">
+<meta name="description" content="Encontre o produto que você viu nos Reels do Nexus Achados BR. Confira preço e disponibilidade na loja.">
+<title>Vitrine | Nexus Achados BR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1040px;padding:0 5vw 40px;background:#101810;color:#f7f7ee;font:16px system-ui,sans-serif}
+header,article a,.price{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:22px 0;border-bottom:1px solid #394436;font-size:13px}
+b{font-weight:900;letter-spacing:-.5px}i{display:inline-block;color:#c0fd48;letter-spacing:-2px;margin-right:8px;transform:skew(-10deg)}
+header a,footer{color:#bec7b9;font-size:12px}
+h1{font-size:clamp(32px,6vw,60px);line-height:1.05;letter-spacing:-.055em;margin:30px 0 22px}
+em{color:#c0fd48;font-style:normal}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+article{overflow:hidden;border-radius:22px;background:#f7f7ef;color:#131813;display:flex;flex-direction:column}
+figure{margin:0;background:white;display:grid;place-items:center;position:relative}
+img{height:clamp(188px,31vh,310px);width:92%;object-fit:contain;mix-blend-mode:multiply}
+section{padding:22px;display:flex;flex:1;flex-direction:column;justify-content:center}
+small{font-weight:700;color:#506044;font-size:12px}
+h2{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;line-height:1.12;margin:10px 0 18px;overflow-wrap:anywhere}
+.price{justify-content:flex-start;flex-wrap:wrap;margin-bottom:18px}
+strong{font-size:30px;letter-spacing:-1px}
+s{color:#62695e;font-size:14px}
+mark{background:#c0fd48;color:#101810;border-radius:6px;font-size:13px;padding:6px;font-weight:800}
+article a{background:#163725;color:white;border-radius:12px;text-decoration:none;padding:16px;font-weight:700}
+article a:hover,article a:focus-visible{background:#24563b}
+span{color:#c0fd48;font-size:22px;line-height:1}
+footer{line-height:1.65;margin-top:20px}
+@media(min-width:760px){article:only-child{display:grid;grid-template-columns:1fr 1fr}section{padding:32px}}
+</style>
+<header><b><i>///</i>NEXUS ACHADOS BR</b><a href="https://www.instagram.com/nexusachadosbr/">Instagram ↗</a></header>
+<h1>Viu no <em>Reel?</em></h1>
+<main aria-live="polite">Carregando ofertas…</main>
+<footer>Publicidade · Links de afiliado<br>Preços e estoque podem mudar. Confira as condições na loja antes de comprar.</footer>
+<script type="module">
+const main=document.querySelector('main')
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+const element=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node}
+async function render(){
+ try{
+  const r=await fetch('./ofertas.json',{cache:'no-store'})
+  if(!r.ok)throw Error()
+  const items=await r.json(),list=document.createDocumentFragment()
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
+  for(const p of items){
+   if(p.expires&&p.expires<today||new URL(p.url).protocol!=='https:')continue
+   const card=element('article',''),section=element('section','')
+   if(p.image==='kappa.webp'){
+    const fig=element('figure',''),img=element('img','')
+    img.src=p.image;img.alt='Kappa Park 2.0 preto com detalhes dourados'
+    img.onerror=()=>fig.remove()
+    fig.append(img);card.append(fig)
+   }
+   section.append(element('small',p.store),element('h2',p.name))
+   const price=element('div','');price.className='price'
+   if(Date.now()<p.until){
+    const discount=Math.floor(100*(1-p.price/p.original)+1e-8)
+    price.append(element('strong',money(p.price)))
+    if(discount>0)price.append(element('s',money(p.original)),element('mark',discount+'% OFF'))
+   }else price.append(element('small','Consulte o preço atual na loja'))
+   const a=element('a','Ver oferta na loja');a.href=p.url;a.rel='sponsored noopener'
+   if(p.store==='Mercado Livre')a.textContent='Ver no Mercado Livre'
+   a.append(element('span','↗'));section.append(price,a);card.append(section);list.append(card)
+  }
+  if(!list.childElementCount)list.append('Novos achados em breve.')
+  main.replaceChildren(list)
+ }catch{if(!main.children.length)main.textContent='Não foi possível carregar a vitrine. Atualize a página.'}
+}
+render();setInterval(render,60000)
+</script></html>
