@@ -24,6 +24,7 @@ const digest = (v) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 export const identity = (p) =>
   digest([
+    "creative-v3",
     p.name,
     p.store,
     p.price,
@@ -84,16 +85,37 @@ function art(p) {
     c.font = "bold " + size + "px Arial";
     c.fillText(t, 78, y, 920);
   }
-  line("NEXUS   /   COMMERCE", 125, 40, "#bcf38a");
-  line(p.store, 260, 42);
-  const parts = p.name.replace(/\s+/g, " ").match(/.{1,32}/gu) || [];
-  parts.forEach((t, i) => line(t, 400 + i * 72, 56));
-  if (p.original > p.price) line("De " + money(p.original), 860, 46);
-  line(money(p.price), 1010, 118, "#bcf38a");
-  if (p.expires)
-    line("Até " + p.expires.split("-").reverse().join("/"), 1110, 40);
-  line("Publicidade • Posso receber comissão pela compra.", 1220, 31);
-  line("Confira preço e disponibilidade na loja.", 1270, 31);
+  c.fillStyle="#bcf38a";
+  c.fillRect(78,78,78,78);
+  c.fillStyle="#102d27"; c.font="bold 55px Arial"; c.fillText("N",97,137);
+  c.fillStyle="#bcf38a";
+  c.font="bold 45px Arial";
+  c.fillText("NEXUS ACHADOS BR",183,137);
+  c.fillStyle="#326051";
+  c.fillRect(78,205,924,3);
+  line(p.store,298,40,"#bcf38a");
+  const parts=[];
+  for (const word of p.name.split(/\s+/)) {
+    if(!parts.length || (parts.at(-1)+" "+word).length>25)parts.push(word);
+    else parts[parts.length-1]+=" "+word;
+  }
+  const step=Math.min(90,360/parts.length);
+  parts.forEach((t,i)=>line(t,406+i*step,step*.83));
+  if(parts.length<=3){
+    c.fillStyle="#326051";
+    c.fillRect(78,653,924,3);
+    line("Preço anunciado",730,34,"#bcf38a");
+  }
+  const discount=Math.floor(rank(p).discount+1e-8);
+  if(p.original>p.price)line("De "+money(p.original)+(discount?"    •    "+discount+"% de desconto":""),790,44);
+  line(money(p.price),935,128,"#bcf38a");
+  const code=p.store==="Mercado Livre"&&p.notes.match(/\b[A-Z0-9]{6}-[A-Z0-9]{4}\b/)?.[0];
+  c.fillStyle="#1c473b";
+  c.fillRect(78,985,924,106);
+  line(code?"  Busca no Mercado Livre: "+code:"  Confira o link na legenda",1055,42);
+  if(p.expires)line("Até "+p.expires.split("-").reverse().join("/"),1150,36);
+  line("Publicidade",1210,32);
+  line("Confira preço e disponibilidade na loja.",1265,32);
   return canvas.toBuffer("image/png");
 }
 export const channels = ["WhatsApp", "Telegram", "Instagram", "Roteiro curto"];
@@ -146,7 +168,7 @@ export async function prepare(p) {
     { windowsHide: true, timeout: 90000 },
   );
   const texts = Object.fromEntries(
-    channels.map((ch) => [ch, (intro ? intro + "\n\n" : "") + content(p, ch)]),
+    channels.map((ch) => [ch, content(p, ch).replace("Publicidade • ", () => "Publicidade • " + (intro ? intro + "\n\n" : ""))]),
   );
   persist(
     path + ".json",

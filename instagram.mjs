@@ -3,14 +3,17 @@ import fs from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { jobs, pack, identity, root, persist } from "./agents.mjs";
 import { parseBackup } from "./docs/core.mjs";
+import { load } from "./ig-vault.mjs";
+const unified = !process.env.NEXUS_IG_TOKEN;
+const account = "17841473413380381";
 const {
-  NEXUS_IG_TOKEN: token,
-  NEXUS_IG_VERSION: version,
+  NEXUS_IG_TOKEN: token = load(),
+  NEXUS_IG_VERSION: version = "v27.0",
   NEXUS_IG_VIDEO: video,
 } = process.env;
 async function graph(path, params) {
   const res = await fetch(
-    "https://graph.instagram.com/" + version + "/" + path,
+    (unified ? "https://graph.facebook.com/" : "https://graph.instagram.com/") + version + "/" + path,
     {
       method: params ? "POST" : "GET",
       headers: { Authorization: "Bearer " + token },
@@ -19,16 +22,30 @@ async function graph(path, params) {
       signal: AbortSignal.timeout(30000),
     },
   );
-  if (!res.ok) throw Error();
+  if (!res.ok) {
+    const code = (await res.json().catch(()=>null))?.error?.code;
+    console.error("Meta HTTP",res.status,"código",Number(code)||0);
+    throw Error();
+  }
   return res.json();
 }
 async function run() {
   const [, , command, key] = process.argv;
   if (!token || !/^v\d+\.\d+$/.test(version || ""))
     return "Desconectado. Configure a versão da API e o acesso autorizado da Meta.";
-  const me = await graph("me?fields=user_id,username");
+  const me = await graph(unified ? account+"?fields=id,username" : "me?fields=user_id,username");
+  if (unified) {
+    if (me.id !== account) throw Error();
+    me.user_id = me.id;
+  }
   if (me.username !== "nexusachadosbr" || !/^\d+$/.test(me.user_id))
     return "A conta retornada não corresponde ao perfil da marca.";
+  if (command === "check" && unified) {
+    console.log("Identidade confirmada @nexusachadosbr.");
+    const limit = await graph(account+"/content_publishing_limit?fields=quota_usage");
+    if (!Number.isInteger(limit.data?.[0]?.quota_usage)) throw Error();
+    return "Consulta de limite de publicação confirmada. Nenhuma mídia enviada.";
+  }
   if (command === "check")
     return "Identidade confirmada @nexusachadosbr. Permissão para publicação ainda não testada.";
   function current() {

@@ -26,7 +26,7 @@ async function api(route, body) {
     throw Error("A central não respondeu ou o catálogo mudou em outra aba.");
   return res.json();
 }
-function syncServer(items) {
+function syncServer(items, confirmed=[], imported=false) {
   if (!local) return;
   requests++;
   $("#pulse").textContent = "Salvando na central…";
@@ -37,6 +37,8 @@ function syncServer(items) {
         version: 1,
         revision: state.revision,
         products: items,
+        confirmed,
+        imported,
         paused: state.paused,
       });
       state.revision = result.revision;
@@ -80,7 +82,7 @@ try {
 }
 const backup = (items) =>
   JSON.stringify({ version: 1, products: items }, null, 2);
-function save(next) {
+function save(next, confirmed=[], imported=false) {
   if (storageFailed || failed)
     throw Error(
       "Armazenamento indisponível ou corrompido. Preserve os dados existentes antes de continuar.",
@@ -98,7 +100,7 @@ function save(next) {
   snapshot = json;
   if (local) {
     localStorage.setItem(key + "-pending", "1");
-    syncServer(next);
+    syncServer(next,confirmed,imported);
   }
   products = next;
   render();
@@ -329,10 +331,11 @@ $("#form").onsubmit = (event) => {
     save(
       products.some((x) => x.id === p.id)
         ? products.map((x) => (x.id === p.id ? p : x))
-        : [...products, p],
+          : [...products, p],
+      p.verified?[p.id]:[],
     );
     $("#editor").close();
-    notify("Produto salvo neste navegador.");
+    notify(local&&p.verified?"Oferta conferida. Consulte a agenda na central.":"Produto salvo.");
   } catch (e) {
     $("#form-error").textContent = e.message;
   }
@@ -373,7 +376,7 @@ $("#import").onchange = async (event) => {
         `Substituir o catálogo atual por ${incoming.length} produtos do backup? Exporte os dados atuais antes de continuar.`,
       )
     ) {
-      save(incoming);
+      save(incoming,[],true);
       $("#draft").value = "";
       notify("Backup importado.");
     }
@@ -409,7 +412,7 @@ $("#rows").oninput = () => ($("#checked").checked = false);
 $("#add").onclick = () => {
   try {
     const incoming = batch($("#rows").value, products, $("#checked").checked);
-    save([...products, ...incoming]);
+    save([...products, ...incoming],incoming.filter(p=>p.verified).map(p=>p.id));
     $("#lot").close();
     $("#rows").value = "";
     $("#checked").checked = false;
@@ -495,7 +498,7 @@ $("#art").onclick = () => {
   draw(money(p.price), 1020, 126, lime);
   if (p.expires)
     draw("Válida até " + p.expires.split("-").reverse().join("/"), 1110, 38);
-  draw("Publicidade • Posso receber comissão pela compra.", 1220, 32);
+  draw("Publicidade", 1220, 32);
   draw("Confirme preço e disponibilidade na loja.", 1275, 32);
   canvas.toBlob((blob) =>
     blob
@@ -530,21 +533,21 @@ async function openPost(p, name) {
     $("#network").textContent = name;
     $("#post-name").textContent = p.name;
     $("#post-account").textContent = ig
-      ? "@nexusachadosbr • Use Novo post para carregar o vídeo."
+      ? "@nexusachadosbr • Prévia da legenda automática. Edições aqui valem só para a cópia manual."
       : "@nexus.achados.br • Revise no TikTok Studio antes de postar.";
     $("#preview").src = src;
     $("#caption").value = ig
-      ? kit.texts.Instagram
-      : "Publicidade • Link de afiliado. Posso receber comissão.\\n" +
-        (kit.intro ? kit.intro + "\\n" : "") +
+      ? kit.scheduledCaption || kit.texts.Instagram
+      : "Publicidade • " +
+        (kit.intro ? kit.intro + "\n" : "") +
         p.name +
         " • " +
         money(p.price) +
         " na " +
         p.store +
-        "\\nConfira preço e disponibilidade na loja.\\n" +
+        "\nConfira preço e disponibilidade na loja.\n" +
         p.url +
-        "\\n#Achados #Publicidade";
+        "\n#Achados";
     feedback.textContent = "";
     const link = $("#open-network");
     link.href = ig
@@ -609,15 +612,32 @@ async function status() {
     $("#pulse").textContent = [
       state.paused ? "Pausado" : data.activity,
       data.ai ? "IA local carregada" : "IA em inicialização",
-      data.ready.length + " kits prontos",
+      data.ready.length === 1 ? "1 kit pronto" : data.ready.length + " kits prontos",
       data.waiting + " na fila",
       "Último ciclo " + new Date(data.last).toLocaleTimeString("pt-BR"),
     ].join(" · ");
     const box = $("#kits");
+    const ig=data.instagram;
+    if(ig){
+      const report=$("#ig-report");
+      report.replaceChildren(el("p",[ig.connection,ig.active,
+        ig.status.filter(x=>x.phase==="agendado").length+" na agenda",
+        "Receita efetiva indisponível · sem dados de vendas"].filter(Boolean).join(" · ")));
+      if(ig.last){
+        const row=el("p","Último envio · "+(ig.last.name||"Apresentação")+" · "+ig.last.phase+" ");
+        if(/^https:\/\/www\.instagram\.com\/(reel|p)\/[\w-]+\/?$/.test(ig.last.link)){
+          const link=el("a","Ver no Instagram");
+          link.href=ig.last.link;link.target="_blank";link.rel="noopener noreferrer";row.append(link);
+        }
+        report.append(row);
+      }
+    }
     box.replaceChildren();
     for (const p of queue(products).filter((x) => data.ready.includes(x.id))) {
       const row = el("div", "", "integration");
       row.append(el("p", p.name));
+      const delivery=ig?.status.find(x=>x.id===p.id);
+      if(delivery)row.append(el("p","Instagram · "+delivery.phase));
       const actions = el("div", "", "actions");
       for (const type of ["Textos", "Arte PNG", "Vídeo MP4"])
         actions.append(
@@ -628,8 +648,8 @@ async function status() {
                 download(
                   new Blob([
                     Object.entries(kit.texts)
-                      .map(([ch, s]) => ch + "\\n" + s)
-                      .join("\\n\\n"),
+                      .map(([ch, s]) => ch + "\n" + s)
+                      .join("\n\n"),
                   ]),
                   "NEXUS-textos.txt",
                 );
@@ -662,6 +682,8 @@ async function status() {
   }
 }
 if (local) {
+  for(const field of [$("#form").elements.verified,$("#checked")])
+    field.parentElement.append(" Ao salvar, autorizo um Reel público no @nexusachadosbr por oferta conferida nas próximas 24 horas.");
   $("#local-link").hidden = true;
   $(".notice").textContent =
     "Painel privado • Os dados ficam neste PC. A fila roda com o navegador fechado enquanto o serviço estiver ativo. Revise o texto da IA antes de publicar.";

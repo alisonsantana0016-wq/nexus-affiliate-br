@@ -51,11 +51,11 @@ test("ranking não concede pontos de link sem conferência", () => {
     "Revisar",
   );
 });
-test("conteúdo exige link conferido e divulga afiliação", () => {
+test("conteúdo exige link conferido e identifica publicidade", () => {
   for (const channel of ["WhatsApp", "Instagram", "Roteiro curto"]) {
     const text = content(product(base), channel);
     assert.match(text, /Publicidade/);
-    assert.match(text, /posso receber comissão/);
+    assert.match(text, /^Publicidade/); assert.doesNotMatch(text, /comissão/i);
     assert.match(text, /https:\/\/example.com/);
   }
   assert.throws(() => content(product({ ...base, verified: false })));

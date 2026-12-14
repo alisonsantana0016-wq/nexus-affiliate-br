@@ -110,7 +110,7 @@ export function content(p, channel = "WhatsApp") {
         : channel === "Roteiro curto"
           ? `Abertura: Conheça ${p.name}.`
           : p.name;
-  return `${title}\n\n${p.notes ? p.notes + "\n\n" : ""}${r.discount >= 1 - 1e-8 ? `De ${money(p.original)} por ${money(p.price)} (${Math.floor(r.discount + 1e-8)}% de desconto informado).` : `Preço informado: ${money(p.price)}.`}\nLoja: ${p.store}.\n\n${channel === "Roteiro curto" ? "Encerramento: Confira os detalhes no link.\n" : ""}${p.url}\n\nPublicidade • Link de afiliado: posso receber comissão pela compra. Preço e disponibilidade podem mudar; confirme as condições na loja.${channel === "Instagram" ? "\n#Publicidade #Oferta" : ""}`;
+  return `Publicidade • ${title}\n\n${p.notes ? p.notes + "\n\n" : ""}${r.discount >= 1 - 1e-8 ? `De ${money(p.original)} por ${money(p.price)} (${Math.floor(r.discount + 1e-8)}% de desconto informado).` : `Preço informado: ${money(p.price)}.`}\nLoja: ${p.store}.\n\n${channel === "Roteiro curto" ? "Encerramento: Confira os detalhes no link.\n" : ""}${p.url}\n\nConfira preço e disponibilidade na loja.${channel === "Instagram" ? "\n#Oferta" : ""}`;
 }
 export function parseBackup(text) {
   const data = JSON.parse(text);

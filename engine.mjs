@@ -1,4 +1,7 @@
 import http from "node:http";
+import {publishCycle,summary} from "./publisher.mjs";
+import {permissions,captionFor} from "./schedule.mjs";
+process.env.TZ="America/Sao_Paulo";
 import { existsSync, readFileSync } from "node:fs";
 import {
   jobs,
@@ -39,7 +42,7 @@ async function cycle() {
     const list = jobs(state.products);
     const p = list.find(
       (x) =>
-        !existsSync(root + "/" + identity(x) + ".json") &&
+        !pack(x) &&
         !(retry.get(identity(x)) > Date.now()),
     );
     activity = list.length
@@ -100,6 +103,7 @@ http
       if (req.headers["x-nexus"] !== "local") return fail(403);
       res.setHeader("Content-Type", "application/json");
       if (url === "/api" && req.method === "POST") {
+        if(req.headers.origin!=="http://"+host)return fail(403);
         let raw = "";
         req.setEncoding("utf8");
         for await (const chunk of req) {
@@ -114,6 +118,7 @@ http
           products: parseBackup(raw),
           paused: data.paused === true,
         };
+        next.approved=permissions(data.imported?[]:state.approved,next.products,data.confirmed);
         if (existsSync(path))
           persist(path + ".previous", JSON.stringify(state));
         persist(path, JSON.stringify(next));
@@ -126,7 +131,7 @@ http
       const list = jobs(state.products);
       if (url === "/status") {
         const ready = list
-          .filter((p) => existsSync(root + "/" + identity(p) + ".json"))
+          .filter((p) => pack(p))
           .map((p) => p.id);
         return res.end(
           JSON.stringify({
@@ -136,6 +141,7 @@ http
             error,
             ready,
             waiting: list.length - ready.length,
+            instagram:summary(state,list),
             revision: state.revision,
           }),
         );
@@ -146,6 +152,7 @@ http
           return res.end(
             JSON.stringify({
               ...pack(p),
+              scheduledCaption:captionForSafe(p),
               mp4: readFileSync(root + "/" + identity(p) + ".mp4", "base64"),
               png: readFileSync(root + "/" + identity(p) + ".png", "base64"),
             }),
@@ -159,4 +166,10 @@ http
   .listen(4387, "127.0.0.1", () => {
     cycle();
     setInterval(cycle, 30000);
+    const tick=()=>publishCycle(()=>state);
+    tick();
+    setInterval(tick,30000);
   });
+function captionForSafe(p){
+  try{return captionFor(p)}catch{return null}
+}
