@@ -8,6 +8,13 @@ import {sendReel} from "../ig-reel.mjs";
 import {product} from "../docs/core.mjs";
 const p=product({name:"Teste",store:"Loja",price:50,original:100,commission:19,url:"https://example.org/p",verified:true});
 const now=Date.parse("2026-12-14T15:00:00Z");
+test("Oferta com horário reservado não ocupa outra janela",()=>{
+  const approved=permissions([], [p],[p.id],now);
+  approved[0].slot="2026-12-14-19";
+  assert.ok(!allowed({approved},p,now));
+  assert.ok(allowed({approved},p,now+7*3600000));
+  assert.ok(!allowed({approved},p,now+7*3600000+600000));
+});
 test("Horários de Brasília e tolerância sem compensação",()=>{
   for(const [time,expected] of [["14:59",null],["15:00","2026-12-14-12"],["15:09","2026-12-14-12"],["15:10",null],["22:00","2026-12-14-19"],["23:00",null]]){
     assert.equal(slot(new Date("2026-12-14T"+time+":00Z")),expected);

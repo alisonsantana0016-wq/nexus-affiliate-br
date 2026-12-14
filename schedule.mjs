@@ -21,7 +21,8 @@ export function permissions(old,products,ids=[],now=Date.now()){
   });
 }
 export function allowed(state,p,now=Date.now()){
-  return !state.paused && stage(p)==="Pronta" && state.approved?.some(a=>a.key===fingerprint(p)&&a.until>now);
+  return !state.paused && stage(p)==="Pronta" && state.approved?.some(a=>
+    a.key===fingerprint(p)&&a.until>now&&(a.slot===undefined||a.slot===slot(new Date(now))&&!!a.slot));
 }
 export function captionFor(p){
   content(p,"Instagram");

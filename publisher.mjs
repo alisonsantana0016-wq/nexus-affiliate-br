@@ -20,10 +20,11 @@ export function summary(state,list){
   const status=list.map(p=>{
     if(fs.existsSync(record(p)))return {...receipt(record(p)),id:p.id};
     if(fs.existsSync(linkLock(p)))return {id:p.id,phase:"link bloqueado contra repetição"};
-    if(!state.approved?.some(a=>a.key===fingerprint(p)&&a.until>Date.now()))
+    const auth=state.approved?.find(a=>a.key===fingerprint(p)&&a.until>Date.now());
+    if(!auth)
       return {id:p.id,phase:"fora da agenda"};
     try{captionFor(p)}catch{return {id:p.id,phase:"legenda muito longa"}}
-    return {id:p.id,phase:state.paused?"pausado":!bio?"aguardando link na bio":!visible(p)?"aguardando vitrine":"agendado"};
+    return {id:p.id,scheduledFor:auth.slot,phase:state.paused?"pausado":!bio?"aguardando link na bio":!visible(p)?"aguardando vitrine":"agendado"};
   });
   const last=fs.existsSync(history)?receipt(history):fs.existsSync(root+"/ig-welcome.json")?receipt(root+"/ig-welcome.json"):null;
   return {connection,active,status,last};

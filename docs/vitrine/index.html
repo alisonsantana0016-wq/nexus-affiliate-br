@@ -48,9 +48,9 @@ async function render(){
   for(const p of items){
    if(p.expires&&p.expires<today||new URL(p.url).protocol!=='https:')continue
    const card=element('article',''),section=element('section','')
-   if(p.image==='kappa.webp'){
+   if(['kappa.webp','ducha.webp','esteira.webp','luz.webp'].includes(p.image)){
     const fig=element('figure',''),img=element('img','')
-    img.src=p.image;img.alt='Kappa Park 2.0 preto com detalhes dourados'
+    img.src=p.image;img.alt=p.name
     img.onerror=()=>fig.remove()
     fig.append(img);card.append(fig)
    }

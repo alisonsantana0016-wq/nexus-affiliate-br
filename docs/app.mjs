@@ -637,7 +637,10 @@ async function status() {
       const row = el("div", "", "integration");
       row.append(el("p", p.name));
       const delivery=ig?.status.find(x=>x.id===p.id);
-      if(delivery)row.append(el("p","Instagram · "+delivery.phase));
+      if(delivery){
+        const when=delivery.scheduledFor?.split("-");
+        row.append(el("p","Instagram · "+delivery.phase+(when?" · "+when[2]+"/"+when[1]+" às "+when[3]+"h (Brasília)":"")));
+      }
       const actions = el("div", "", "actions");
       for (const type of ["Textos", "Arte PNG", "Vídeo MP4"])
         actions.append(
