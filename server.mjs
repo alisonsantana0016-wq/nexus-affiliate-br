@@ -10,7 +10,7 @@ http
       );
       const file = path.resolve(
         root,
-        "." + (pathname === "/" ? "/index.html" : pathname),
+        "." + (pathname.endsWith("/") ? pathname+"index.html" : pathname),
       );
       if (!file.startsWith(root + path.sep)) {
         res.writeHead(403).end();
@@ -23,6 +23,9 @@ http
           html: "text/html; charset=utf-8",
           css: "text/css",
           mjs: "text/javascript",
+          svg: "image/svg+xml",
+          webp: "image/webp",
+          json: "application/json",
           js: "text/javascript",
         }[file.split(".").pop()] || "application/octet-stream",
       );

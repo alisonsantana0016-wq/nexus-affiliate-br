@@ -12,6 +12,7 @@ import {
 const $ = (s) => document.querySelector(s),
   key = "nexus-commerce-v1";
 const local = location.origin === "http://127.0.0.1:4387";
+let live=null,featured=0,photos=[];
 let state,
   pending = Promise.resolve(),
   failed = false,
@@ -131,7 +132,9 @@ function edit(p) {
     }
   $("#editor").showModal();
 }
+
 function render() {
+  overview();
   const ready = queue(products);
   const done = products.filter((p) => stage(p) === "Divulgada").length;
   $("#next-title").textContent = ready.length
@@ -207,7 +210,7 @@ function render() {
     const price = el("div", money(p.price), "price");
     if (r.discount > 0) price.append(el("del", money(p.original)));
     card.append(
-      top,
+      photo(p),top,
       el("h3", p.name),
       el("span", p.store, "category"),
       price,
@@ -283,6 +286,7 @@ function render() {
 let active = null;
 function sync() {
   const p = current();
+  studioPreview(p);
   if (active !== p) {
     active = p;
     $("#draft").value = "";
@@ -300,7 +304,7 @@ function prepare(p) {
   if (!p) return;
   $("#content-product").value = p.id;
   generate();
-  $("#studio").scrollIntoView({ behavior: "smooth" });
+  location.hash="studio";navigation();
 }
 function generate() {
   sync();
@@ -507,11 +511,21 @@ $("#art").onclick = () => {
   );
 };
 function navigation() {
+  const page=["agents","studio","integrations","catalog"].includes(location.hash.slice(1))?location.hash.slice(1):"home";
+  document.body.dataset.page=page;
+  $("#page").textContent=document.querySelector('.nav[href="#'+page+'"] span').textContent;
+  window.scrollTo(0,0);
   for (const link of document.querySelectorAll(".nav"))
     link.classList.toggle(
       "active",
-      link.hash === (location.hash || "#catalog"),
+      link.hash === "#"+page,
     );
+}
+document.body.append($("#social"));
+$("#studio").after($(".pipeline"));
+for(const item of document.querySelectorAll(".nav")){
+  item.title=item.textContent.trim();
+  item.setAttribute("aria-label",item.title);
 }
 window.addEventListener("hashchange", navigation);
 navigation();
@@ -538,7 +552,7 @@ async function openPost(p, name) {
     $("#preview").src = src;
     $("#caption").value = ig
       ? kit.scheduledCaption || kit.texts.Instagram
-      : "Publicidade • " +
+      : kit.texts.TikTok || "Publicidade • " +
         (kit.intro ? kit.intro + "\n" : "") +
         p.name +
         " • " +
@@ -617,6 +631,7 @@ async function status() {
       "Último ciclo " + new Date(data.last).toLocaleTimeString("pt-BR"),
     ].join(" · ");
     const box = $("#kits");
+    live=data;agenda();
     const ig=data.instagram;
     if(ig){
       const report=$("#ig-report");
@@ -650,6 +665,7 @@ async function status() {
     box.replaceChildren();
     for (const p of queue(products).filter((x) => data.ready.includes(x.id))) {
       const row = el("div", "", "integration");
+      row.append(photo(p));
       row.append(el("p", p.name));
       const delivery=ig?.status.find(x=>x.id===p.id);
       if(delivery){
@@ -696,12 +712,13 @@ async function status() {
       box.append(row);
     }
   } catch {
-    $("#pulse").textContent = "Sem resposta do serviço local.";
+    live=null;agenda();$("#pulse").textContent = "Sem resposta do serviço local.";
   }
 }
 if (local) {
   for(const field of [$("#form").elements.verified,$("#checked")])
     field.parentElement.append(" Ao salvar, autorizo a vitrine pública a exibir nome, loja, preços, validade e link da oferta e autorizo um Reel no @nexusachadosbr nas próximas 24 horas.");
+  $("#mode").textContent="Painel privado";
   $("#local-link").hidden = true;
   $(".notice").textContent =
     "Painel privado • Os dados ficam neste PC. A fila roda com o navegador fechado enquanto o serviço estiver ativo. Revise o texto da IA antes de publicar.";
@@ -713,8 +730,12 @@ if (local) {
           "O serviço grava o catálogo e os materiais em disco neste PC. Exporte um backup regularmente.";
     });
   $("#studio p:not(.eyebrow)").textContent =
-    "O estúdio usa textos fixos. Os kits da central incluem uma abertura por IA quando ela passa pelo filtro.";
+    "Edite a legenda ou abra o vídeo do kit. Alterações no rascunho não afetam os envios agendados.";
   if (state) {
+    try{
+      const r=await fetch("/vitrine/ofertas.json");
+      if(r.ok){const list=await r.json();if(Array.isArray(list))photos=list}
+    }catch{}
     $("#controls").hidden = false;
     $("#refresh").onclick = status;
     $("#pause").onclick = () => {
@@ -728,6 +749,85 @@ if (local) {
   } else
     $("#pulse").textContent = "Falha ao abrir a central. Recarregue a página.";
 }
+function photo(p){
+  const wrap=el("div","","shot");
+  const item=photos.find(x=>x.url===p.url&&x.name===p.name);
+  if(item&&/^(kappa|ducha|esteira|luz)\.webp$/.test(item.image)){
+    const image=el("img","");
+    image.alt=p.name;
+    image.src="vitrine/"+item.image;
+    image.onerror=()=>wrap.replaceChildren(el("span",p.category));
+    wrap.append(image);
+  }else wrap.append(el("span",p.category));
+  return wrap;
+}
+function studioPreview(p){
+  const box=$("#visual");
+  if(!p){box.replaceChildren(el("h3","Escolha uma oferta"));return}
+  if(box.dataset.key===p.id+p.updatedAt+String(live?.ready.includes(p.id))&&box.children.length>1)return;
+  box.dataset.key=p.id+p.updatedAt+String(live?.ready.includes(p.id));
+  box.replaceChildren(photo(p),el("small",p.store+"  /  "+p.category),el("h2",p.name),el("strong",money(p.price),"price"));
+  if(live?.ready.includes(p.id))box.append(button("▷  Assistir ao Reel",()=>openPost(p,"Instagram")));
+}
+function agenda(){
+  const list=$("#lineup");
+  const ig=live?.instagram;
+  const rows=(ig?.status||[]).filter(x=>x.phase==="agendado").sort((a,b)=>(a.scheduledFor||"z").localeCompare(b.scheduledFor||"z"));
+  const signal=failed||storageFailed?"Confira a sincronização na agenda":!local?"Demonstração no navegador":!live?"Serviço sem conexão":state.paused?"Agentes pausados":live.error?"Verifique a central de agentes":"Serviço local ativo";
+  $("#health").textContent=signal;
+  $("#alert").hidden=!(failed||storageFailed||local&&(!live||live.error));
+  $("#alert").textContent=signal;
+  $("#zone").textContent=local?"Instagram  ·  Horário de Brasília":"Modo de demonstração";
+  list.replaceChildren();
+  for(const entry of rows.slice(0,4)){
+    const p=products.find(p=>p.id===entry.id);
+    if(!p)continue;
+    const parts=entry.scheduledFor?.split("-");
+    const row=button("",()=>openPost(p,"Instagram"));
+    row.append(photo(p),el("span",p.name.split(" • ")[0]),el("time",parts?parts[2]+"/"+parts[1]+"  ·  "+parts[3]+"h":"Na fila"));
+    list.append(row);
+  }
+  if(!list.children.length)list.append(el("p",local?state?.paused?"A fila local está pausada.":ig?.connection||"Aguardando a central local.":"As publicações automáticas ficam no aplicativo deste PC."),el("small",local?"Sem horários confirmados.":"Explore o catálogo ou crie um rascunho."));
+  $("#networks").replaceChildren(el("p",ig?.connection||"Instagram · sem conexão verificada"));
+  if(current())studioPreview(current());
+}
+function overview(){
+  $("#date").textContent=new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:"America/Sao_Paulo"}).format(new Date());
+  const offers=queue(products);
+  $("#ready-total").textContent=offers.length;
+  const slots=new Map(live?.instagram?.status.filter(x=>x.phase==="agendado"&&x.scheduledFor).map(x=>[x.id,x.scheduledFor]));
+  const picks=[...offers].sort((a,b)=>(slots.get(a.id)||"z").localeCompare(slots.get(b.id)||"z"));
+  const hero=$("#spot"),grid=$("#selection");
+  grid.replaceChildren();
+  const p=picks[featured%picks.length];
+  const info=el("div","","spot-info");
+  hero.replaceChildren(info);
+  if(p){
+    const art=photo(p);
+    hero.append(art);
+    info.append(el("small","Oferta selecionada","eyebrow"),el("h2",p.name.split(" • ")[0]),el("b",money(p.price)+(p.name.includes("Pix")?" no Pix":"")),button("Criar conteúdo  →",()=>prepare(p)));
+    if(picks.length>1){
+      const pager=el("div","","pager");
+      for(const [name,dir] of [["Anterior",-1],["Próxima",1]]){
+        const step=button(dir<0?"‹":"›",()=>{featured=(featured+dir+picks.length)%picks.length;overview()});
+        step.setAttribute("aria-label",dir<0?"Oferta anterior":"Próxima oferta");pager.append(step);
+      }
+      hero.append(pager);
+    }
+  }else{
+    info.append(el("small","Nexus Commerce","eyebrow"),el("h2","Monte sua seleção de produtos"),button("Adicionar produto →",()=>edit()));
+    grid.append(el("p","As ofertas com links conferidos aparecerão aqui."));
+  }
+  for(const item of offers.slice(0,4)){
+    const card=button("",()=>prepare(item)),amount=el("div",money(item.price),"price"),img=photo(item);
+    card.className="mini";
+    if(item.original>item.price)img.append(el("b","−"+Math.floor(rank(item).discount+1e-8)+"%"));
+    card.append(img,el("small",item.store),el("strong",item.name),amount,el("small",item.commission+"% de comissão informada"));
+    grid.append(card);
+  }
+  agenda();
+}
+$("#visual").replaceChildren();
 let day = new Date().toDateString();
 setInterval(() => {
   const today = new Date().toDateString();

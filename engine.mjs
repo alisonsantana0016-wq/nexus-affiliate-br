@@ -71,6 +71,9 @@ async function cycle() {
   }
 }
 const files = {
+  "/mark.svg":"mark.svg",
+  "/vitrine/ofertas.json":"vitrine/ofertas.json",
+  ...Object.fromEntries(["kappa","esteira","luz","ducha"].map(k=>["/vitrine/"+k+".webp","vitrine/"+k+".webp"])),
   "/": "index.html",
   "/index.html": "index.html",
   "/style.css": "style.css",
@@ -94,7 +97,7 @@ http
       if (Object.hasOwn(files, url) && req.method === "GET") {
         res.setHeader(
           "Content-Type",
-          url.endsWith("mjs")
+          url.endsWith(".svg")?"image/svg+xml":url.endsWith(".webp")?"image/webp":url.endsWith(".json")?"application/json":url.endsWith("mjs")
             ? "text/javascript"
             : url.endsWith("css")
               ? "text/css"

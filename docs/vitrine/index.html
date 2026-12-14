@@ -5,48 +5,104 @@
 <meta name="theme-color" content="#101810">
 <meta name="description" content="Encontre o produto que você viu nos Reels do Nexus Achados BR. Confira preço e disponibilidade na loja.">
 <title>Vitrine | Nexus Achados BR</title>
+
+<link rel="icon" href="../mark.svg">
 <style>
 *{box-sizing:border-box}
-body{margin:auto;max-width:1040px;padding:0 5vw 40px;background:#101810;color:#f7f7ee;font:16px system-ui,sans-serif}
-header,article a,.price{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{padding:22px 0;border-bottom:1px solid #394436;font-size:13px}
-b{font-weight:900;letter-spacing:-.5px}i{display:inline-block;color:#c0fd48;letter-spacing:-2px;margin-right:8px;transform:skew(-10deg)}
-header a,footer{color:#bec7b9;font-size:12px}
-h1{font-size:clamp(32px,6vw,60px);line-height:1.05;letter-spacing:-.055em;margin:30px 0 22px}
-em{color:#c0fd48;font-style:normal}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
-article{overflow:hidden;border-radius:22px;background:#f7f7ef;color:#131813;display:flex;flex-direction:column}
-figure{margin:0;background:white;display:grid;place-items:center;position:relative}
-img{height:clamp(188px,31vh,310px);width:92%;object-fit:contain;mix-blend-mode:multiply}
-section{padding:22px;display:flex;flex:1;flex-direction:column;justify-content:center}
-small{font-weight:700;color:#506044;font-size:12px}
-h2{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;line-height:1.12;margin:10px 0 18px;overflow-wrap:anywhere}
-.price{justify-content:flex-start;flex-wrap:wrap;margin-bottom:18px}
-strong{font-size:30px;letter-spacing:-1px}
-s{color:#62695e;font-size:14px}
-mark{background:#c0fd48;color:#101810;border-radius:6px;font-size:13px;padding:6px;font-weight:800}
-article a{background:#163725;color:white;border-radius:12px;text-decoration:none;padding:16px;font-weight:700}
-article a:hover,article a:focus-visible{background:#24563b}
-span{color:#c0fd48;font-size:22px;line-height:1}
-footer{line-height:1.65;margin-top:20px}
-@media(min-width:760px){article:only-child{display:grid;grid-template-columns:1fr 1fr}section{padding:32px}}
+:root{font:15px/1.4 "Segoe UI",system-ui,sans-serif;color:#122920;background:#fafbf8}
+body,h1,h2,figure{margin:0}
+header{background:#102a24;color:white}
+header>div,.bar,.price,article a,footer,.logo,.links{display:flex;justify-content:space-between;align-items:center;gap:14px}
+header>div,.wrap{max-width:1370px;margin:auto;padding:18px 5%}
+.logo{gap:10px;font-size:21px;letter-spacing:.02em;line-height:1;font-weight:850}
+.logo img{width:40px}.logo small{display:block;letter-spacing:.24em;font-size:9px;margin-top:5px}
+a{color:inherit;text-decoration:none;font-size:14px;font-weight:600}a:hover{text-decoration:underline}
+.links a{font-size:13px;color:#dce9df}
+input,select,button{font:inherit;color:inherit;min-width:0;padding:11px 16px;border-radius:12px;border:1px solid #d6dfda;background:white}
+input{width:min(42vw,490px);color:#132c22;background:#f9fcf7}
+button,select{cursor:pointer}
+.banner{display:flex;align-items:center;min-height:260px;isolation:isolate;background:radial-gradient(ellipse at 80% 35%,#defe99,transparent 58%),linear-gradient(115deg,#c6e3d5,#ccf2a9);border-radius:24px;position:relative;overflow:hidden;padding:36px 5%}
+.banner:before{content:"";position:absolute;border-radius:50%;width:48%;aspect-ratio:1;right:-3%;border:1px solid #ffffffba;box-shadow:0 0 0 34px #ffffff25,0 0 0 35px #ffffff90,0 0 0 70px #ffffff23,0 0 0 71px #ffffff75;z-index:-1}
+.banner img{position:absolute;right:4%;width:44%;height:88%;object-fit:contain;transform:rotate(-8deg);mix-blend-mode:multiply;z-index:-1}
+.banner div{width:53%}
+.banner small,article small{color:#456154;font-weight:650;font-size:12px}
+.banner small{text-transform:uppercase;letter-spacing:.16em}
+.banner strong{font-size:clamp(26px,3.4vw,50px);display:block;line-height:1.02;margin:13px 0 23px;letter-spacing:-.05em;overflow-wrap:anywhere}
+.banner a,article a{background:#102a24;color:white;padding:13px 18px;border-radius:11px}
+.banner a{display:inline-block}.banner a:hover,article a:hover{background:#235741;text-decoration:none}
+.bar{margin:29px 0 17px;flex-wrap:wrap}
+h1{letter-spacing:-.045em;font-size:28px}
+.bar div{display:flex;gap:8px}
+select,button{font-size:13px;font-weight:600}
+main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+article{display:flex;flex-direction:column;border:1px solid #e1e7df;border-radius:19px;padding:10px;background:white;transition:box-shadow .2s}
+article:hover{box-shadow:0 8px 30px #14332712}
+figure{position:relative;background:#f3f5f2;aspect-ratio:1.18;display:grid;place-items:center;border-radius:13px;overflow:hidden}
+figure img{position:absolute;width:100%;height:100%;padding:8%;object-fit:contain;mix-blend-mode:multiply;transition:transform .3s}
+article:hover img{transform:scale(1.05)}
+section{padding:14px 7px 7px;display:flex;flex-direction:column;flex:1}
+h2{letter-spacing:-.025em;font-size:18px;line-height:1.22;margin:7px 0 auto;overflow-wrap:anywhere}
+.price{justify-content:flex-start;flex-wrap:wrap;gap:7px;margin:17px 0;min-height:34px}
+.price strong{font-size:24px;letter-spacing:-.045em}
+s{font-size:13px;color:#5e6e67}
+mark{background:#bafa64;color:#13281e;border-radius:7px;font-size:12px;font-weight:750;padding:5px 9px}
+figure mark{position:absolute;top:10px;left:10px}
+article a span{color:#bafa64;font-size:18px}
+footer{margin:26px 0 10px;border-top:1px solid #d9e3da;padding:20px 0;color:#516257;font-size:13px;flex-wrap:wrap}
+#message{color:#516257}
+[hidden]{display:none!important}
+@media(max-width:1050px){main{grid-template-columns:repeat(2,minmax(0,1fr))}figure{max-height:255px}header>div{flex-wrap:wrap}}
+@media(max-width:720px){header>div,.wrap{padding:15px}input{order:3;width:100%;font-size:16px}.links{gap:9px}.links a{font-size:12px}.logo{font-size:18px}.logo img{width:34px}.logo small{font-size:8px}.banner{min-height:180px;padding:20px 15px;border-radius:16px}.banner small{font-size:9px}.banner strong{font-size:22px;margin:9px 0 14px}.banner a{padding:10px;font-size:12px}.bar{margin:20px 0 12px;gap:9px}.bar div{width:100%}select{flex:1;padding:10px 6px}h1{font-size:23px}main{gap:9px}article{padding:6px;border-radius:14px}section{padding:9px 3px 4px}h2{font-size:14px}figure{aspect-ratio:1}figure mark{font-size:10px;top:5px;left:5px;padding:3px 5px}.price{margin:10px 0;gap:4px;min-height:50px;align-content:center}.price strong{font-size:19px}article a{padding:10px 6px;font-size:12px;gap:2px;line-height:1.15;min-height:46px}article a span{font-size:14px}footer{font-size:12px}}
+@media(max-width:360px){.links{gap:6px}.links a{font-size:11px}.logo{gap:5px}.logo img{width:30px}.logo b{font-size:16px}.bar div{min-width:0}.price strong{font-size:17px}.banner a{font-size:11px;padding:8px}}
 </style>
-<header><b><i>///</i>NEXUS ACHADOS BR</b><a href="https://www.instagram.com/nexusachadosbr/">Instagram ↗</a></header>
-<h1>Viu no <em>Reel?</em></h1>
+<header><div><a class="logo" href="./"><img src="../mark.svg" alt=""><b>NEXUS<small>ACHADOS BR</small></b></a><input type="search" id="q" placeholder="Buscar na vitrine" aria-label="Buscar na vitrine"><div class="links"><a href="https://www.instagram.com/nexusachadosbr/">Instagram ↗</a><a href="https://www.tiktok.com/@nexus.achados.br">TikTok ↗</a></div></div></header>
+<div class="wrap">
+<div class="banner" hidden><div><small>Escolha da semana</small><strong></strong><a rel="sponsored noopener">Ver na loja ↗</a></div><img alt=""></div>
+<div class="bar"><h1>Achados dos vídeos</h1><div><select aria-label="Categoria" id="cat"><option value="">Todas as categorias</option></select><select aria-label="Ordenar por" id="order"><option value="">Em destaque</option><option value="price">Menor preço</option><option value="sale">Maior desconto</option></select></div></div>
 <main aria-live="polite">Carregando ofertas…</main>
-<footer>Publicidade · Links de afiliado<br>Preços e estoque podem mudar. Confira as condições na loja antes de comprar.</footer>
+<p id="message" role="status"></p>
+<footer><b>Publicidade · Links de afiliado</b>Preços e estoque podem mudar. Confira as condições na loja antes de comprar.</footer>
+</div>
 <script type="module">
-const main=document.querySelector('main')
-const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
-const element=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node}
-async function render(){
+const $=s=>document.querySelector(s),main=$('main'),banner=$('.banner')
+const categories={'kappa.webp':'Calçados','ducha.webp':'Casa','luz.webp':'Tecnologia','esteira.webp':'Esporte'}
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+let items=[]
+const validPrice=p=>Date.now()<p.until
+const deal=p=>validPrice(p)?1-p.price/p.original:0
+async function load(){
  try{
   const r=await fetch('./ofertas.json',{cache:'no-store'})
   if(!r.ok)throw Error()
-  const items=await r.json(),list=document.createDocumentFragment()
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date())
-  for(const p of items){
-   if(p.expires&&p.expires<today||new URL(p.url).protocol!=='https:')continue
+  items=(await r.json()).filter(p=>(!p.expires||p.expires>=today)&&/^https:\/\//.test(p.url))
+  const old=$('#cat').value
+  $('#cat').replaceChildren(new Option('Todas as categorias',''))
+  for(const name of new Set(items.map(p=>categories[p.image]||'Outros')))$('#cat').add(new Option(name,name))
+  $('#cat').value=old
+  if($('#cat').selectedIndex<0)$('#cat').selectedIndex=0
+  $('#message').textContent=''
+  render()
+ }catch{if(!main.children.length)main.textContent='Não foi possível carregar a vitrine.';else render();$('#message').textContent='Falha na atualização. Confira o preço na loja.'}
+}
+const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
+const element=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node}
+
+function render(){
+ const q=norm($('#q').value.trim()),cat=$('#cat').value,sort=$('#order').value
+ const matches=items.filter(p=>{const c=categories[p.image]||'Outros';return(!cat||cat===c)&&norm(p.name+' '+p.store+' '+c).includes(q)})
+ if(sort==='price')matches.sort((a,b)=>Number(validPrice(b))-Number(validPrice(a))||a.price-b.price)
+ if(sort==='sale')matches.sort((a,b)=>deal(b)-deal(a))
+ const feature=matches.find(p=>p.image==='kappa.webp'&&validPrice(p))||matches.find(p=>Object.hasOwn(categories,p.image)&&validPrice(p))
+ banner.hidden=!!(q||cat||sort||!feature)
+ if(!banner.hidden){
+  $('.banner strong').textContent=feature.name
+  $('.banner img').src=feature.image
+  $('.banner a').href=feature.url
+  $('.banner a').textContent='Ver por '+money(feature.price)+' ↗'
+ }
+ const list=document.createDocumentFragment()
+ for(const p of matches){
    const card=element('article',''),section=element('section','')
    if(['kappa.webp','ducha.webp','esteira.webp','luz.webp'].includes(p.image)){
     const fig=element('figure',''),img=element('img','')
@@ -59,15 +115,16 @@ async function render(){
    if(Date.now()<p.until){
     const discount=Math.floor(100*(1-p.price/p.original)+1e-8)
     price.append(element('strong',money(p.price)))
-    if(discount>0)price.append(element('s',money(p.original)),element('mark',discount+'% OFF'))
+    if(discount>0){price.append(element('s',money(p.original)));(card.querySelector('figure')||price).append(element('mark',discount+'% OFF'))}
    }else price.append(element('small','Consulte o preço atual na loja'))
    const a=element('a','Ver oferta na loja');a.href=p.url;a.rel='sponsored noopener'
    if(p.store==='Mercado Livre')a.textContent='Ver no Mercado Livre'
    a.append(element('span','↗'));section.append(price,a);card.append(section);list.append(card)
   }
-  if(!list.childElementCount)list.append('Novos achados em breve.')
+  if(!list.childElementCount)list.append(items.length?'Nenhum produto encontrado. Tente outra busca.':'Novos achados em breve.')
   main.replaceChildren(list)
- }catch{if(!main.children.length)main.textContent='Não foi possível carregar a vitrine. Atualize a página.'}
+
 }
-render();setInterval(render,60000)
+for(const el of document.querySelectorAll('input,select'))el.addEventListener('input',render)
+load();setInterval(load,60000)
 </script></html>
