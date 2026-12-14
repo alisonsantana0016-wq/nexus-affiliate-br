@@ -24,7 +24,13 @@ export function allowed(state,p,now=Date.now()){
   return !state.paused && stage(p)==="Pronta" && state.approved?.some(a=>a.key===fingerprint(p)&&a.until>now);
 }
 export function captionFor(p){
-  const text=content(p,"Instagram").replace("Uma oferta para conhecer: "+p.name,()=>p.name+" por "+money(p.price));
+  content(p,"Instagram");
+  const text=[
+    "Publicidade • "+p.name+" por "+money(p.price),
+    p.notes,
+    "Gostou? Toque no link da bio de @nexusachadosbr e escolha o produto na vitrine.",
+    "Confira preço e disponibilidade "+(p.store==="Mercado Livre"?"no Mercado Livre.":"na loja.")
+  ].filter(Boolean).join("\n\n");
   if(text.length>2200)throw Error("Legenda acima de 2.200 caracteres");
   return text;
 }

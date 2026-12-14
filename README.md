@@ -80,3 +80,9 @@ Ao salvar uma oferta conferida, inclusive em lote, a central permite um Reel por
 O arquivo MP4 é enviado diretamente à Meta. O serviço verifica o perfil, a validade e a pausa antes de confirmar a publicação. O registro local bloqueia duplicatas por horário, versão e link. Se o resultado for incerto, confira o perfil antes de qualquer nova tentativa. O histórico de publicação é separado da situação manual das outras redes. Nenhuma venda ou comissão efetiva é inferida de uma postagem.
 
 A central precisa estar rodando na sessão do Windows que protegeu o token. O atalho da pasta de inicialização abre o serviço ao entrar no Windows. A demonstração pública não mantém a fila nem tem acesso às credenciais.
+
+### Vitrine e link na bio
+
+A página pública em docs/vitrine usa ofertas.json. O serviço local atualiza esse arquivo em main com o Git autenticado do operador, apenas quando há mudanças de ofertas confirmadas e o repositório está sincronizado. Nome, loja, preços, validade e link são públicos e ficam no histórico do Git. A autorização de novos envios dura 24 horas. Depois disso a vitrine oculta o preço e mantém o link até retirada ou vencimento. Remova a conferência do produto para retirá-lo da página. A pausa também suspende a sincronização.
+
+O perfil @nexusachadosbr deve usar https://alisonsantana0016-wq.github.io/nexus-affiliate-br/vitrine/ como primeiro link externo. O serviço confere o campo website da Meta e a oferta publicada antes do envio. Se o campo estiver vazio ou a vitrine estiver indisponível, o Reel aguarda. O celular é necessário para editar o link do perfil.

@@ -109,10 +109,9 @@ function art(p) {
   const discount=Math.floor(rank(p).discount+1e-8);
   if(p.original>p.price)line("De "+money(p.original)+(discount?"    •    "+discount+"% de desconto":""),790,44);
   line(money(p.price),935,128,"#bcf38a");
-  const code=p.store==="Mercado Livre"&&p.notes.match(/\b[A-Z0-9]{6}-[A-Z0-9]{4}\b/)?.[0];
   c.fillStyle="#1c473b";
   c.fillRect(78,985,924,106);
-  line(code?"  Busca no Mercado Livre: "+code:"  Confira o link na legenda",1055,42);
+  line("  Gostou? Toque no link da bio ↑",1055,46);
   if(p.expires)line("Até "+p.expires.split("-").reverse().join("/"),1150,36);
   line("Publicidade",1210,32);
   line("Confira preço e disponibilidade na loja.",1265,32);

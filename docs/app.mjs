@@ -683,7 +683,7 @@ async function status() {
 }
 if (local) {
   for(const field of [$("#form").elements.verified,$("#checked")])
-    field.parentElement.append(" Ao salvar, autorizo um Reel público no @nexusachadosbr por oferta conferida nas próximas 24 horas.");
+    field.parentElement.append(" Ao salvar, autorizo a vitrine pública a exibir nome, loja, preços, validade e link da oferta e autorizo um Reel no @nexusachadosbr nas próximas 24 horas.");
   $("#local-link").hidden = true;
   $(".notice").textContent =
     "Painel privado • Os dados ficam neste PC. A fila roda com o navegador fechado enquanto o serviço estiver ativo. Revise o texto da IA antes de publicar.";
