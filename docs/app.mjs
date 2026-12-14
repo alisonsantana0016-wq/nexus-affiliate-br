@@ -622,7 +622,22 @@ async function status() {
       const report=$("#ig-report");
       report.replaceChildren(el("p",[ig.connection,ig.active,
         ig.status.filter(x=>x.phase==="agendado").length+" na agenda",
-        "Receita efetiva indisponível · sem dados de vendas"].filter(Boolean).join(" · ")));
+        ].filter(Boolean).join(" · ")));
+      const m=data.metrics;
+      if(m?.failed)report.append(el("p","Falha na última atualização das métricas do Instagram."));
+      if(m?.at){
+        report.append(el("p","Instagram · "+m.posts.length+" publicações recentes · "+new Date(m.at).toLocaleString("pt-BR")));
+        for(const post of m.posts){
+          const row=el("p",(post.likes??"—")+" curtidas · "+(post.comments??"—")+" comentários · ");
+          if(/^https:\/\/www\.instagram\.com\/(reel|p)\/[\w-]+\/?$/.test(post.link)){
+            const a=el("a","Ver publicação");
+            a.href=post.link;a.target="_blank";a.rel="noopener noreferrer";row.append(a);
+          }
+          report.append(row);
+        }
+      }
+      report.append(el("p",m?.period?"Mercado Livre · "+m.period+" · Vendas confirmadas "+(m.sales??"—")+" · Comissão confirmada "+(m.commissionCents==null?"—":money(m.commissionCents/100)):"Mercado Livre · vendas ainda sem relatório"));
+      for(const item of m?.candidates||[])report.append(el("p","Em análise · "+item));
       if(ig.last){
         const row=el("p","Último envio · "+(ig.last.name||"Apresentação")+" · "+ig.last.phase+" ");
         if(/^https:\/\/www\.instagram\.com\/(reel|p)\/[\w-]+\/?$/.test(ig.last.link)){

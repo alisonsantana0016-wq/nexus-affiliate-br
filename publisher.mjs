@@ -24,7 +24,8 @@ export function summary(state,list){
     if(!auth)
       return {id:p.id,phase:"fora da agenda"};
     try{captionFor(p)}catch{return {id:p.id,phase:"legenda muito longa"}}
-    return {id:p.id,scheduledFor:auth.slot,phase:state.paused?"pausado":!bio?"aguardando link na bio":!visible(p)?"aguardando vitrine":"agendado"};
+    const missed=auth.slot&&Date.now()>=Date.parse(auth.slot.slice(0,10)+"T"+auth.slot.slice(-2)+":10:00-03:00");
+    return {id:p.id,scheduledFor:auth.slot,phase:missed?"janela encerrada sem envio":state.paused?"pausado":!bio?"aguardando link na bio":!visible(p)?"aguardando vitrine":"agendado"};
   });
   const last=fs.existsSync(history)?receipt(history):fs.existsSync(root+"/ig-welcome.json")?receipt(root+"/ig-welcome.json"):null;
   return {connection,active,status,last};

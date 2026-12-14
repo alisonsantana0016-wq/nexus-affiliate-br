@@ -1,4 +1,5 @@
 import http from "node:http";
+import {monitor} from "./monitor.mjs";
 import {publishCycle,summary} from "./publisher.mjs";
 import {permissions,captionFor} from "./schedule.mjs";
 process.env.TZ="America/Sao_Paulo";
@@ -19,6 +20,7 @@ let state = existsSync(path)
   ? JSON.parse(readFileSync(path, "utf8"))
   : { version: 1, revision: 0, products: [], paused: false };
 state.products = parseBackup(JSON.stringify(state));
+const metrics=monitor(root,persist,()=>state.paused);
 let busy = false,
   ai = false,
   activity = "Iniciando",
@@ -142,6 +144,7 @@ http
             ready,
             waiting: list.length - ready.length,
             instagram:summary(state,list),
+            metrics:metrics(),
             revision: state.revision,
           }),
         );
