@@ -510,9 +510,77 @@ $("#art").onclick = () => {
       : notify("Não foi possível gerar a imagem."),
   );
 };
+const reviewMedia=new Set();
+let reviewRun=0, reviewKey="";
+function clearReview(){
+  reviewRun++;
+  reviewKey="";
+  for(const url of reviewMedia)URL.revokeObjectURL(url);
+  reviewMedia.clear();
+  $("#review")?.replaceChildren();
+}
+async function showReview(){
+  if(!local||document.body.dataset.page!=="review")return;
+  const box=$("#review");
+  if(!live||failed){
+    clearReview();
+    box.append(el("p",failed?"Catálogo atualizado. Reabra a tela para carregar os vídeos.":"Consultando os vídeos locais…"));
+    return;
+  }
+  const pendingIds=new Set(live.instagram.status.filter(x=>x.phase==="fora da agenda").map(x=>x.id));
+  const items=products.filter(p=>pendingIds.has(p.id)&&live.ready.includes(p.id));
+  const key=JSON.stringify([live.revision,items.map(p=>p.id)]);
+  if(key===reviewKey)return;
+  clearReview();
+  reviewKey=key;
+  const run=reviewRun;
+  const grid=el("div","","screenings");
+  box.append(el("p",items.length?"Vídeos privados fora da agenda. Assistir não libera a publicação.":"Nenhum vídeo pronto fora da agenda."),grid);
+  for(const p of items){
+    const tile=el("article","","screening");
+    const title=el("h2",p.name);
+    const msg=el("p","Carregando prévia…");
+    tile.append(title,msg);grid.append(tile);
+    try{
+      const kit=await api("kit/"+encodeURIComponent(p.id));
+      if(run!==reviewRun)return;
+      const video=el("video","");
+      const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(kit.mp4),s=>s.charCodeAt(0))],{type:"video/mp4"}));
+      reviewMedia.add(url);
+      video.setAttribute("aria-label",p.name);
+      video.controls=true;video.playsInline=true;video.preload="metadata";video.src=url;
+      video.addEventListener("play",()=>{for(const v of grid.querySelectorAll("video"))if(v!==video)v.pause()});
+      const details=el("details","");
+      details.append(el("summary","Legendas por canal"));
+      for(const channel of ["Instagram","Facebook","TikTok"]){
+        const caption=kit.texts[channel];
+        if(caption)details.append(el("h3",channel),el("p",caption));
+      }
+      msg.textContent=kit.review||"Fora da agenda";
+      tile.prepend(video);
+      tile.append(el("strong",money(p.price)+" · "+p.commission+"% indicados"),details);
+    }catch{
+      if(run!==reviewRun)return;
+      msg.textContent="Vídeo indisponível.";
+      tile.append(button("Tentar novamente",()=>{clearReview();showReview()}));
+    }
+  }
+}
+if(local){
+  const nav=el("a","","nav");
+  nav.href="#review";
+  nav.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span>Prévias</span>';
+  $("nav").append(nav);
+  const page=el("section","");page.id="review";$("#studio").after(page);
+  window.addEventListener("pagehide",clearReview);
+  window.addEventListener("pageshow",showReview);
+}
 function navigation() {
-  const page=["agents","studio","integrations","catalog"].includes(location.hash.slice(1))?location.hash.slice(1):"home";
+  const pages=["agents","studio","integrations","catalog"];
+  if(local)pages.push("review");
+  const page=pages.includes(location.hash.slice(1))?location.hash.slice(1):"home";
   document.body.dataset.page=page;
+  if(page==="review")showReview();else if(reviewKey)clearReview();
   $("#page").textContent=document.querySelector('.nav[href="#'+page+'"] span').textContent;
   window.scrollTo(0,0);
   for (const link of document.querySelectorAll(".nav"))
@@ -616,6 +684,7 @@ async function status() {
     if (requests || failed) return;
     if (data.revision !== state.revision) {
       failed = true;
+      showReview();
       $("#pulse").textContent =
         "Catálogo atualizado em outra aba. Recarregue para continuar.";
       return;
@@ -631,7 +700,7 @@ async function status() {
       "Último ciclo " + new Date(data.last).toLocaleTimeString("pt-BR"),
     ].join(" · ");
     const box = $("#kits");
-    live=data;agenda();
+    live=data;agenda();showReview();
     const ig=data.instagram;
     if(ig){
       const report=$("#ig-report");
@@ -712,7 +781,7 @@ async function status() {
       box.append(row);
     }
   } catch {
-    live=null;agenda();$("#pulse").textContent = "Sem resposta do serviço local.";
+    live=null;agenda();showReview();$("#pulse").textContent = "Sem resposta do serviço local.";
   }
 }
 if (local) {
